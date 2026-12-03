@@ -16,7 +16,7 @@ Nada aqui foi executado. Deploy, renomeação do repositório e alterações pú
 
 ## Plano de atualização do GitHub (após aprovação)
 
-Renomear `pratoja` para `ledgerflow` (o GitHub preserva ID, data de criação e redireciona a URL antiga); descrição; topics; site; social preview com `brand/ledgerflow-social-preview.png`; README; fixados do perfil; README do perfil `oenzoalmeida/oenzoalmeida` (seção "PratoJá", linhas 42 a 52 da versão lida, com imagem `docs/screenshots/cardapio.png` e link de demonstração antigos); referências cruzadas em outros projetos. Depois: confirmar ID 1364861683 e criação 2026-09-10T20:09:02Z inalterados.
+Renomear `pratoja` para `ledgerflow` (o GitHub preserva ID, data de criação e redireciona a URL antiga); descrição; topics; site; social preview com o PNG 1280x640 gerado de `brand/ledgerflow-social-preview.svg`; README; fixados do perfil; README do perfil `oenzoalmeida/oenzoalmeida` (seção "PratoJá", linhas 42 a 52 da versão lida, com imagem `docs/screenshots/cardapio.png` e link de demonstração antigos); referências cruzadas em outros projetos. Depois: confirmar ID 1364861683 e criação 2026-09-10T20:09:02Z inalterados.
 
 ## Plano de atualização do portfólio (após aprovação)
 
@@ -28,7 +28,7 @@ Perfil público `https://app.ourtech.com.br/Enzo-Almeida` (painel "OurLink page"
 - Nome: `LedgerFlow`
 - Descrição: `Plataforma de conciliação financeira e livro contábil em partidas dobradas, com dados fictícios. Java 21, Spring Boot, PostgreSQL.`
 - Link: `https://github.com/oenzoalmeida/ledgerflow` (depois da renomeação)
-- Imagem: `docs/ledgerflow/brand/ledgerflow-social-preview.png`
+- Imagem: PNG 1280x640 gerado de `docs/ledgerflow/brand/ledgerflow-social-preview.svg`
 Credenciais não são pedidas nem expostas. Não verificado nesta etapa se o cartão cita o PratoJá (sem acesso ao painel).
 
 ## Conteúdo preparado para o LinkedIn (não publicar sem autorização)
@@ -38,7 +38,7 @@ Credenciais não são pedidas nem expostas. Não verificado nesta etapa se o car
 - **Tecnologias**: Java 21, Spring Boot, Spring Security, Spring Data JPA, PostgreSQL, Flyway, Thymeleaf, Docker, GitHub Actions.
 - **Competências**: engenharia de software, modelagem de banco de dados, algoritmos e estruturas de dados, concorrência, segurança da informação, testes automatizados.
 - **Link**: GitHub `https://github.com/oenzoalmeida/ledgerflow` após a renomeação. Demonstração: não existe.
-- **Imagem**: `brand/ledgerflow-social-preview.png`.
+- **Imagem**: o PNG gerado de `brand/ledgerflow-social-preview.svg`.
 Esse texto descreve o projeto-alvo. **Só deve ser publicado quando as funcionalidades existirem e passarem nos testes.** Não há clientes, usuários nem resultados comerciais.
 
 ## Verificação de consistência (depois das atualizações)
