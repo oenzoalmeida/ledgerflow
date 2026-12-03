@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{ledgerflow/layout :: head('Importar extrato')}"></head>
+<body>
+<a class="skip" href="#conteudo">Ir para o conteúdo</a>
+<header th:replace="~{ledgerflow/layout :: topo}"></header>
+<main id="conteudo">
+<div th:replace="~{ledgerflow/layout :: msgs}"></div>
+  <h1>Importar extrato</h1>
+  <p class="muted">Aceita CSV (colunas data, valor, descrição e, opcionalmente, referência) e OFX. Até 2 MB e 5.000 linhas. Nada é gravado antes da sua confirmação.</p>
+  <p class="msg erro" role="alert" th:if="${erro} and ${pv == null}" th:text="${erro}"></p>
+  <form class="form" th:action="@{/app/{o}/importar/previa(o=${org})}" method="post" enctype="multipart/form-data">
+    <label for="arquivo">Arquivo do extrato</label>
+    <input id="arquivo" name="arquivo" type="file" accept=".csv,.ofx,.txt" required>
+    <button class="btn" type="submit">Ver prévia</button>
+  </form>
+  <section th:if="${pv != null}" aria-labelledby="h-previa">
+    <h2 id="h-previa">Prévia de <span th:text="${arquivo}">arquivo</span> (<span th:text="${pv.format}">CSV</span>)</h2>
+    <p class="msg erro" role="alert" th:if="${pv.alreadyImported}">Este mesmo arquivo já foi importado antes. A confirmação será recusada.</p>
+    <ul class="stats">
+      <li><strong th:text="${pv.fresh}">0</strong> novas</li>
+      <li><strong th:text="${pv.duplicates}">0</strong> duplicadas (serão ignoradas)</li>
+      <li><strong th:text="${pv.invalid}">0</strong> inválidas (serão rejeitadas)</li>
+    </ul>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Primeiras linhas da prévia">
+      <table>
+        <caption class="sr">Primeiras linhas válidas do arquivo</caption>
+        <thead><tr><th scope="col">Linha</th><th scope="col">Data</th><th scope="col">Descrição</th><th scope="col">Referência</th><th scope="col" class="num">Valor</th></tr></thead>
+        <tbody><tr th:each="r : ${pv.sample}"><td th:text="${r.line}"></td><td th:text="${r.date}"></td><td th:text="${r.description}"></td><td th:text="${r.ref}"></td><td class="num" th:text="${r.amount}"></td></tr></tbody>
+      </table>
+    </div>
+    <div th:if="${!#lists.isEmpty(pv.errors)}">
+      <h3>Linhas rejeitadas</h3>
+      <ul><li th:each="e : ${pv.errors}">Linha <span th:text="${e.line}"></span>: <span th:text="${e.message}"></span></li></ul>
+    </div>
+    <form th:action="@{/app/{o}/importar/confirmar(o=${org})}" method="post">
+      <input type="hidden" name="token" th:value="${token}">
+      <button class="btn" type="submit" th:disabled="${pv.alreadyImported}">Confirmar importação</button>
+    </form>
+  </section>
+  <section aria-labelledby="h-hist">
+    <h2 id="h-hist">Importações anteriores</h2>
+    <p th:if="${#lists.isEmpty(historico)}">Nenhuma importação ainda.</p>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Histórico de importações" th:unless="${#lists.isEmpty(historico)}">
+      <table>
+        <caption class="sr">Histórico de importações</caption>
+        <thead><tr><th scope="col">Arquivo</th><th scope="col">Formato</th><th scope="col" class="num">Aceitas</th><th scope="col" class="num">Duplicadas</th><th scope="col" class="num">Rejeitadas</th></tr></thead>
+        <tbody><tr th:each="h : ${historico}"><td th:text="${h.fileName}"></td><td th:text="${h.format}"></td><td class="num" th:text="${h.accepted}"></td><td class="num" th:text="${h.duplicates}"></td><td class="num" th:text="${h.rejected}"></td></tr></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+</body>
+</html>
