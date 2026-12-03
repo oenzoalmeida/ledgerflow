@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{ledgerflow/layout :: head('Plataforma')}"></head>
+<body>
+<a class="skip" href="#conteudo">Ir para o conteúdo</a>
+<main id="conteudo">
+  <header class="lf-top"><div class="lf-brand"><span class="lf-mark" aria-hidden="true">LF</span><span>LedgerFlow</span></div><p class="lf-org">Administração da plataforma</p>
+    <form th:action="@{/logout}" method="post" class="lf-out"><button type="submit" class="btn-link"><span th:text="${usuario}">Usuário</span> · Sair</button></form></header>
+  <div th:replace="~{ledgerflow/layout :: msgs}"></div>
+  <h1>Plataforma</h1>
+  <p class="muted">O administrador da plataforma cria organizações e usuários. Ele não lê dados contábeis de organizações das quais não é membro.</p>
+  <h2>Organizações</h2>
+  <ul><li th:each="o : ${orgs}"><span th:text="${o[1]}"></span> (id <span th:text="${o[0]}"></span>)</li></ul>
+  <form class="form" th:action="@{/plataforma/organizacoes}" method="post"><label for="nome">Nome da nova organização</label><input id="nome" name="nome" type="text" maxlength="120" required><button class="btn" type="submit">Criar organização</button></form>
+  <h2>Novo usuário</h2>
+  <form class="form" th:action="@{/plataforma/usuarios}" method="post">
+    <label for="un">Nome</label><input id="un" name="nome" type="text" maxlength="120" required>
+    <label for="ue">E-mail</label><input id="ue" name="email" type="email" maxlength="160" required autocomplete="off">
+    <label for="us">Senha inicial (mínimo 12 caracteres)</label><input id="us" name="senha" type="password" minlength="12" required autocomplete="new-password">
+    <label for="uo">Organização (opcional)</label><select id="uo" name="organizacao"><option value="">Nenhuma</option><option th:each="o : ${orgs}" th:value="${o[0]}" th:text="${o[1]}"></option></select>
+    <label for="up">Papel na organização</label><select id="up" name="papel"><option value="">Nenhum</option><option value="ORG_ADMIN">Administrador da organização</option><option value="ANALYST">Analista</option><option value="AUDITOR">Auditor (somente leitura)</option></select>
+    <button class="btn" type="submit">Criar usuário</button>
+  </form>
+</main>
+</body>
+</html>
