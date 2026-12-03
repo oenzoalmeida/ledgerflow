@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{ledgerflow/layout :: head('Novo lançamento')}"></head>
+<body>
+<a class="skip" href="#conteudo">Ir para o conteúdo</a>
+<header th:replace="~{ledgerflow/layout :: topo}"></header>
+<main id="conteudo">
+<div th:replace="~{ledgerflow/layout :: msgs}"></div>
+  <h1>Novo lançamento</h1>
+  <form class="form" th:action="@{/app/{o}/lancamentos(o=${org})}" method="post">
+    <input type="hidden" name="chave" th:value="${chave}">
+    <label for="data">Data</label><input id="data" name="data" type="date" required th:value="${hoje}">
+    <label for="descricao">Descrição</label><input id="descricao" name="descricao" type="text" maxlength="255" required>
+    <label for="debito">Conta a debitar</label><select id="debito" name="debito" required><option th:each="c : ${contas}" th:value="${c[0]}" th:text="${c[1]}"></option></select>
+    <label for="credito">Conta a creditar</label><select id="credito" name="credito" required><option th:each="c : ${contas}" th:value="${c[0]}" th:text="${c[1]}"></option></select>
+    <label for="valor">Valor (R$)</label><input id="valor" name="valor" type="text" inputmode="decimal" required aria-describedby="valor-dica"><p id="valor-dica" class="muted">Exemplo: 1.234,56</p>
+    <button class="btn" type="submit">Registrar lançamento</button>
+  </form>
+</main>
+</body>
+</html>
