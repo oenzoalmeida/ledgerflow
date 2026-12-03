@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{ledgerflow/layout :: head('Extrato bancário')}"></head>
+<body>
+<a class="skip" href="#conteudo">Ir para o conteúdo</a>
+<header th:replace="~{ledgerflow/layout :: topo}"></header>
+<main id="conteudo">
+<div th:replace="~{ledgerflow/layout :: msgs}"></div>
+  <h1>Extrato bancário</h1>
+  <p class="muted"><span th:text="${total}">0</span> transações importadas. Página <span th:text="${pg}">1</span> de <span th:text="${pgs}">1</span>.</p>
+  <p th:if="${total == 0}">Nenhuma transação importada ainda.</p>
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Transações do extrato" th:if="${total > 0}">
+    <table>
+      <caption class="sr">Transações do extrato bancário</caption>
+      <thead><tr><th scope="col">Data</th><th scope="col">Descrição</th><th scope="col">Referência</th><th scope="col" class="num">Valor</th><th scope="col">Situação</th></tr></thead>
+      <tbody><tr th:each="e : ${linhas}"><td th:text="${e[1]}"></td><td th:text="${e[2]}"></td><td th:text="${e[3]}"></td><td class="num" th:text="${e[4]}"></td><td><span class="tag" th:text="${e[5]} ? 'Conciliada' : 'Pendente'"></span></td></tr></tbody>
+    </table>
+  </div>
+  <nav class="pager" aria-label="Paginação">
+    <a th:if="${pg > 1}" th:href="@{/app/{o}/extrato(o=${org}, pagina=${pg - 1})}">Anterior</a>
+    <a th:if="${pg < pgs}" th:href="@{/app/{o}/extrato(o=${org}, pagina=${pg + 1})}">Próxima</a>
+  </nav>
+</main>
+</body>
+</html>
