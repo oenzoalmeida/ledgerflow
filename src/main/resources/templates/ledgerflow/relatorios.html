@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{ledgerflow/layout :: head('Relatórios')}"></head>
+<body>
+<a class="skip" href="#conteudo">Ir para o conteúdo</a>
+<header th:replace="~{ledgerflow/layout :: topo}"></header>
+<main id="conteudo">
+<div th:replace="~{ledgerflow/layout :: msgs}"></div>
+  <h1>Balancete</h1>
+  <form class="form inline" method="get" th:action="@{/app/{o}/relatorios(o=${org})}">
+    <label for="ate">Saldos até</label><input id="ate" name="ate" type="date" th:value="${ate}">
+    <button class="btn" type="submit">Atualizar</button>
+    <a class="btn-ghost" th:href="@{/app/{o}/relatorios/balancete.csv(o=${org}, ate=${ate})}">Exportar CSV</a>
+  </form>
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Balancete">
+    <table><caption class="sr">Balancete por conta, devedor positivo</caption>
+      <thead><tr><th scope="col">Código</th><th scope="col">Conta</th><th scope="col">Tipo</th><th scope="col" class="num">Saldo</th></tr></thead>
+      <tbody><tr th:each="c : ${contas}"><td th:text="${c[0]}"></td><td th:text="${c[1]}"></td><td th:text="${c[2]}"></td><td class="num" th:text="${c[3]}"></td></tr></tbody></table>
+  </div>
+</main>
+</body>
+</html>
