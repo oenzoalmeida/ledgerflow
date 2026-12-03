@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{ledgerflow/layout :: head('Organizações')}"></head>
+<body>
+<a class="skip" href="#conteudo">Ir para o conteúdo</a>
+<main id="conteudo">
+  <header class="lf-top"><div class="lf-brand"><span class="lf-mark" aria-hidden="true">LF</span><span>LedgerFlow</span></div><p class="lf-org">Escolha uma organização</p>
+    <form th:action="@{/logout}" method="post" class="lf-out"><button type="submit" class="btn-link"><span th:text="${usuario}">Usuário</span> · Sair</button></form></header>
+  <h1>Suas organizações</h1>
+  <p th:if="${#lists.isEmpty(orgs)}">Você ainda não participa de nenhuma organização. Peça acesso a um administrador.</p>
+  <ul class="recent"><li th:each="o : ${orgs}"><a th:href="@{/app/{o}/painel(o=${o[0]})}" th:text="${o[1]}"></a> <span class="muted" th:text="${o[2]}"></span></li></ul>
+  <p th:if="${platformAdmin}"><a th:href="@{/plataforma}">Administração da plataforma</a></p>
+</main>
+</body>
+</html>
