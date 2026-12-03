@@ -3,19 +3,18 @@
 <head th:replace="~{ledgerflow/layout :: head('Painel')}"></head>
 <body>
 <a class="skip" href="#conteudo">Ir para o conteúdo</a>
-<header th:replace="~{ledgerflow/layout :: topo(${org}, ${orgName}, ${pagina})}"></header>
+<header th:replace="~{ledgerflow/layout :: topo}"></header>
 <main id="conteudo">
+<div th:replace="~{ledgerflow/layout :: msgs}"></div>
   <h1>Painel</h1>
-  <p class="muted">Dados ilustrativos. <span th:text="${totalLancamentos}">0</span> lançamentos no razão.</p>
+  <p class="muted"><span th:text="${totalLancamentos}">0</span> lançamentos no razão.</p>
   <section aria-labelledby="h-contas">
     <h2 id="h-contas">Saldos por conta</h2>
     <div class="table-wrap" tabindex="0" role="region" aria-label="Saldos por conta">
       <table>
         <caption class="sr">Saldos por conta, devedor positivo</caption>
         <thead><tr><th scope="col">Código</th><th scope="col">Conta</th><th scope="col">Tipo</th><th scope="col" class="num">Saldo</th><th scope="col">Natureza</th></tr></thead>
-        <tbody>
-          <tr th:each="c : ${contas}"><td th:text="${c[0]}"></td><td th:text="${c[1]}"></td><td th:text="${c[2]}"></td><td class="num" th:text="${c[3]}"></td><td><span class="tag" th:text="${c[4]}"></span></td></tr>
-        </tbody>
+        <tbody><tr th:each="c : ${contas}"><td th:text="${c[0]}"></td><td th:text="${c[1]}"></td><td th:text="${c[2]}"></td><td class="num" th:text="${c[3]}"></td><td><span class="tag" th:text="${c[4]}"></span></td></tr></tbody>
       </table>
     </div>
   </section>
