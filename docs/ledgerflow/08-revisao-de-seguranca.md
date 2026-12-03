@@ -16,3 +16,13 @@ Cada linha diz o que foi feito, o que foi comprovado e o que continua aberto.
 | Credenciais expostas | Procedimento escrito, nao executado | Ver `06-rotacao-de-credenciais.md`. |
 | Workflows | Revisados | `build-image.yml`: so disparo manual, sem login, sem push de imagem, sem redeploy. `ci.yml`: permissao `contents: read`, sem segredos, so testes, roda em `feat/**` e PRs. `verify-restore-doc.yml` continua desativado e nao foi revisado. |
 | Limite de taxa | Mantido | Os limitadores existentes do PratoJa continuam; nada novo para as rotas do LedgerFlow. |
+
+
+## Atualização: aplicação reescrita (login, papéis, importação)
+
+Executado em 03/12/2026 neste branch, com dados sintéticos:
+
+- Suite completa (`mvn test`, limpa): 36 testes, 0 falhas. Os 115 testes do PratoJá original saíram junto com o código de restaurante removido; o baseline original na `main` continua em 115 testes verdes.
+- `AppFlowTests` cobre: anônimo redirecionado ao login, POST sem CSRF recusado (403), senha errada, auditor sem escrita (403), não membro e administrador da plataforma sem vínculo (404), membro fora da plataforma (403), prévia e confirmação de CSV com deduplicação do mesmo arquivo, neutralização de fórmula no CSV do balancete, conciliação automática e limite de tentativas.
+- Acessibilidade: axe-core (wcag2a, wcag2aa, wcag21a, wcag21aa, wcag22aa) com 0 violações nas 9 telas autenticadas em 390 e 1440 px e na tela de login em 390 px. Verificação de rolagem horizontal: nenhuma em 320, 390, 768, 1024, 1440 e 1920 px. Isso não substitui revisão manual com leitor de tela, que não foi feita.
+- Limites conhecidos: fonte IBM Plex Sans não está embutida (arquivos binários não foram enviados pela rota web); a interface usa a pilha de fontes do sistema. O lote de importação não tem fila persistente nem novas tentativas; a confirmação é uma única transação. Sem teste de carga HTTP.
