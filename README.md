@@ -1,3 +1,18 @@
+# LedgerFlow (em transformação a partir do PratoJá)
+
+> **Estado honesto:** este branch (`feat/ledgerflow-transformation`, PR rascunho) está transformando o PratoJá em **LedgerFlow**, uma plataforma de livro-razão e conciliação financeira. A transformação **não está concluída**. O texto abaixo desta seção ainda descreve o PratoJá original, que continua sem alterações funcionais na `main`.
+
+O que já existe e foi executado neste branch, com dados sintéticos (nenhum dinheiro nem dado real):
+
+- Núcleo em `dev.oenzoalmeida.ledgerflow`: `Money` (escala 2, HALF_EVEN), lançamentos de partidas dobradas com idempotência e estorno único, conciliação que nunca confirma casos ambíguos, exportação CSV segura.
+- Migration PostgreSQL `db/ledgerflow/V1` com FKs compostas por organização, imutabilidade e balanço garantidos por triggers.
+- Telas pt-BR **Painel** e **Razão** (Thymeleaf), com testes sobre PostgreSQL real.
+- Testes: ver `docs/ledgerflow/07-benchmarks.md` e `08-revisao-de-seguranca.md`. Pendências e limites estão listados lá.
+
+Documentação: `docs/ledgerflow/`. Para rodar os testes: `./mvnw test`.
+
+---
+
 # PratoJá
 
 Sistema de **cardápio digital e pedidos para múltiplas lojas**. Cada restaurante configura sua identidade visual, seus horários e a taxa de entrega pelo painel administrativo. A aplicação permite personalizar pratos e concluir pedidos, com acompanhamento de status e relatórios.
