@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{ledgerflow/layout :: head('Entrar')}"></head>
+<body>
+<a class="skip" href="#conteudo">Ir para o conteúdo</a>
+<main id="conteudo">
+  <section class="login">
+    <div class="lf-brand dark"><span class="lf-mark" aria-hidden="true">LF</span><span>LedgerFlow</span></div>
+    <h1>Entrar</h1>
+    <p class="msg erro" role="alert" th:if="${param.erro}">E-mail ou senha inválidos.</p>
+    <p class="msg erro" role="alert" th:if="${param.limite}">Muitas tentativas. Aguarde alguns minutos e tente de novo.</p>
+    <p class="msg ok" role="status" th:if="${param.saiu}">Você saiu.</p>
+    <form class="form" th:action="@{/login}" method="post">
+      <label for="email">E-mail</label><input id="email" name="email" type="email" required autocomplete="username">
+      <label for="senha">Senha</label><input id="senha" name="senha" type="password" required autocomplete="current-password">
+      <button class="btn" type="submit">Entrar</button>
+    </form>
+  </section>
+</main>
+</body>
+</html>
