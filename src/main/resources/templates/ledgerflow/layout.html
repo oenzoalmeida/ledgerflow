@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(titulo)">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title th:text="${titulo} + ' · LedgerFlow'">LedgerFlow</title>
+<link rel="stylesheet" href="/css/ledgerflow.css">
+</head>
+<body>
+<a class="skip" href="#conteudo">Ir para o conteúdo</a>
+<header class="lf-top" th:fragment="topo(org, orgName, pagina)">
+  <div class="lf-brand"><span class="lf-mark" aria-hidden="true">LF</span><span>LedgerFlow</span></div>
+  <p class="lf-org" th:text="${orgName}">Organização</p>
+  <nav aria-label="Principal">
+    <a th:href="@{/app/{o}/painel(o=${org})}" th:attr="aria-current=${pagina == 'painel'} ? 'page' : null">Painel</a>
+    <a th:href="@{/app/{o}/razao(o=${org})}" th:attr="aria-current=${pagina == 'razao'} ? 'page' : null">Razão</a>
+  </nav>
+</header>
+</body>
+</html>
