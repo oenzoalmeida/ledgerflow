@@ -7,14 +7,25 @@
 <link rel="stylesheet" href="/css/ledgerflow.css">
 </head>
 <body>
-<a class="skip" href="#conteudo">Ir para o conteúdo</a>
-<header class="lf-top" th:fragment="topo(org, orgName, pagina)">
+<header class="lf-top" th:fragment="topo">
   <div class="lf-brand"><span class="lf-mark" aria-hidden="true">LF</span><span>LedgerFlow</span></div>
-  <p class="lf-org" th:text="${orgName}">Organização</p>
+  <p class="lf-org"><span th:text="${orgName}">Organização</span> <span class="lf-role" th:text="${papel}">Papel</span></p>
   <nav aria-label="Principal">
     <a th:href="@{/app/{o}/painel(o=${org})}" th:attr="aria-current=${pagina == 'painel'} ? 'page' : null">Painel</a>
     <a th:href="@{/app/{o}/razao(o=${org})}" th:attr="aria-current=${pagina == 'razao'} ? 'page' : null">Razão</a>
+    <a th:href="@{/app/{o}/extrato(o=${org})}" th:attr="aria-current=${pagina == 'extrato'} ? 'page' : null">Extrato</a>
+    <a th:if="${podeEscrever}" th:href="@{/app/{o}/importar(o=${org})}" th:attr="aria-current=${pagina == 'importar'} ? 'page' : null">Importar</a>
+    <a th:href="@{/app/{o}/conciliacao(o=${org})}" th:attr="aria-current=${pagina == 'conciliacao'} ? 'page' : null">Conciliação</a>
+    <a th:href="@{/app/{o}/divergencias(o=${org})}" th:attr="aria-current=${pagina == 'divergencias'} ? 'page' : null">Divergências</a>
+    <a th:href="@{/app/{o}/relatorios(o=${org})}" th:attr="aria-current=${pagina == 'relatorios'} ? 'page' : null">Relatórios</a>
+    <a th:href="@{/app/{o}/auditoria(o=${org})}" th:attr="aria-current=${pagina == 'auditoria'} ? 'page' : null">Auditoria</a>
+    <a th:if="${podeAdmin}" th:href="@{/app/{o}/equipe(o=${org})}" th:attr="aria-current=${pagina == 'equipe'} ? 'page' : null">Equipe</a>
   </nav>
+  <form th:action="@{/logout}" method="post" class="lf-out"><button type="submit" class="btn-link"><span th:text="${usuario}">Usuário</span> · Sair</button></form>
 </header>
+<div th:fragment="msgs" class="msgs">
+  <p class="msg ok" role="status" th:if="${ok}" th:text="${ok}"></p>
+  <p class="msg erro" role="alert" th:if="${erro}" th:text="${erro}"></p>
+</div>
 </body>
 </html>
