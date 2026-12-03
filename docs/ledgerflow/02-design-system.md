@@ -45,7 +45,7 @@ Navegação lateral fixa em telas ≥ 1024 px; em telas menores, menu recolhíve
 
 ## Ativos de marca (`brand/`)
 
-Símbolo, versão horizontal para fundo claro e escuro, símbolo para fundo claro e escuro, `favicon.svg` e imagem de apresentação 1280x640 (`ledgerflow-social-preview.svg` e `.png`). Todos em SVG original, sem fontes ou imagens de terceiros. O PNG foi gerado do SVG com uma fonte sem serifa de reserva, porque a IBM Plex Sans não estava instalada no ambiente de geração. O logotipo em texto usa `IBM Plex Sans, Arial, sans-serif`. **Não são capturas de tela da aplicação**, que ainda não existe.
+Símbolo, versão horizontal para fundo claro e escuro, símbolo para fundo claro e escuro, `favicon.svg` e imagem de apresentação 1280x640 (`ledgerflow-social-preview.svg`, com versão PNG 1280x640 entregue à parte, fora do repositório, porque o envio pela interface web renomeou o arquivo). Todos em SVG original, sem fontes ou imagens de terceiros. O PNG foi gerado do SVG com uma fonte sem serifa de reserva, porque a IBM Plex Sans não estava instalada no ambiente de geração. O logotipo em texto usa `IBM Plex Sans, Arial, sans-serif`. **Não são capturas de tela da aplicação**, que ainda não existe.
 
 ## Revisão contra as diretrizes da Vercel (apenas os ativos e este documento)
 
