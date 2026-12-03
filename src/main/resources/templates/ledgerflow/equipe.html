@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{ledgerflow/layout :: head('Equipe')}"></head>
+<body>
+<a class="skip" href="#conteudo">Ir para o conteúdo</a>
+<header th:replace="~{ledgerflow/layout :: topo}"></header>
+<main id="conteudo">
+<div th:replace="~{ledgerflow/layout :: msgs}"></div>
+  <h1>Equipe</h1>
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Membros da organização">
+    <table><caption class="sr">Membros da organização e seus papéis</caption>
+      <thead><tr><th scope="col">Nome</th><th scope="col">E-mail</th><th scope="col">Papel</th></tr></thead>
+      <tbody><tr th:each="m : ${membros}"><td th:text="${m[0]}"></td><td th:text="${m[1]}"></td><td th:text="${m[2]}"></td></tr></tbody></table>
+  </div>
+  <h2>Definir papel</h2>
+  <p class="muted">O usuário precisa já existir (criado pelo administrador da plataforma).</p>
+  <form class="form" th:action="@{/app/{o}/equipe(o=${org})}" method="post">
+    <label for="email">E-mail do usuário</label><input id="email" name="email" type="email" required autocomplete="off">
+    <label for="papel">Papel</label><select id="papel" name="papel"><option th:each="p : ${papeis}" th:value="${p[0]}" th:text="${p[1]}"></option></select>
+    <button class="btn" type="submit">Salvar papel</button>
+  </form>
+</main>
+</body>
+</html>
