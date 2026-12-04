@@ -21,14 +21,41 @@ import org.springframework.stereotype.Component;
 public class DemoSeeder implements ApplicationRunner {
     private final JdbcClient jdbc; private final UserStore users; private final PasswordEncoder enc; private final LedgerService ledger;
     private final String password;
+    private final boolean publicDemo; private final int resetHours;
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(DemoSeeder.class);
+    private static final String[] TABLES = { "reconciliation_matches", "bank_transactions", "statement_imports", "reconciliation_settings",
+            "job_attempts", "jobs", "journal_lines", "journal_entries", "accounts", "audit_log", "password_resets", "memberships",
+            "app_users", "organizations" };
 
     public DemoSeeder(JdbcClient jdbc, UserStore users, PasswordEncoder enc, LedgerService ledger,
-                      @org.springframework.beans.factory.annotation.Value("${ledgerflow.demo.password:}") String password) {
+                      @org.springframework.beans.factory.annotation.Value("${ledgerflow.demo.password:}") String password,
+                      @org.springframework.beans.factory.annotation.Value("${ledgerflow.demo.public:false}") boolean publicDemo,
+                      @org.springframework.beans.factory.annotation.Value("${ledgerflow.demo.reset-hours:3}") int resetHours) {
         this.jdbc = jdbc; this.users = users; this.enc = enc; this.ledger = ledger; this.password = password;
+        this.publicDemo = publicDemo; this.resetHours = Math.max(1, resetHours);
     }
 
     @Override public void run(ApplicationArguments args) {
         if (password.length() < 12) throw new IllegalStateException("LEDGERFLOW_DEMO_PASSWORD precisa ter ao menos 12 caracteres");
+        if (publicDemo) {
+            // Demonstracao publica: parte sempre de um estado limpo e se restaura sozinha (visitantes podem lancar dados).
+            resetAndSeed();
+            var ex = java.util.concurrent.Executors.newSingleThreadScheduledExecutor(r -> { Thread t = new Thread(r, "ledgerflow-demo-reset"); t.setDaemon(true); return t; });
+            ex.scheduleWithFixedDelay(() -> { try { resetAndSeed(); } catch (RuntimeException e) { log.warn("reset da demo falhou: {}", e.toString()); } },
+                    resetHours, resetHours, java.util.concurrent.TimeUnit.HOURS);
+            return;
+        }
+        seed();
+    }
+
+    /** Apaga os dados da demonstracao publica e recria o conjunto ficticio original, com as senhas originais. */
+    public synchronized void resetAndSeed() {
+        jdbc.sql("TRUNCATE TABLE " + String.join(", ", TABLES) + " RESTART IDENTITY CASCADE").update();
+        seed();
+        log.info("demo publica restaurada ao estado inicial");
+    }
+
+    private void seed() {
         if (users.find("admin@demo.test").isPresent()) return;
         long org = jdbc.sql("INSERT INTO organizations(name) VALUES ('Nexo Serviços Ltda (demo)') RETURNING id").query(Long.class).single();
         String h = enc.encode(password);
