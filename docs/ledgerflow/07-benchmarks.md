@@ -30,3 +30,19 @@ Leituras honestas:
   demais para o caso referencia+valor+data exatos. Fica como ajuste pendente, a decidir
   com base em dados mais realistas.
 - Nao foi testado OFX nem CSV real, pois a importacao ainda nao foi implementada.
+
+## Teste de carga HTTP (rodada 2)
+
+`scripts/loadtest.py`, 6 s por cenário, uma sessão autenticada por thread. Resultado bruto: `evidence/load-result.json`.
+Ambiente: 2 vCPU, JDK 21, PostgreSQL 17 embutido, **cliente de carga e servidor na mesma máquina**, dados da demonstração (5 lançamentos, 6 transações). Os números mostram o custo da camada web, não a escala de dados (para volume, veja a tabela acima). Em concorrência 32 o cliente Python disputa CPU com o servidor, o que reduz a vazão medida.
+
+| Rota | Conc. | req/s | p50 ms | p95 ms | p99 ms | Erros |
+|---|---|---|---|---|---|---|
+| painel | 1 | 203,7 | 3,8 | 8,5 | 20,0 | 0 |
+| painel | 8 | 420,5 | 13,5 | 33,9 | 49,3 | 0 |
+| painel | 32 | 163,4 | 42,6 | 127,6 | 189,6 | 0 |
+| razão (busca) | 8 | 922,7 | 5,2 | 17,8 | 32,3 | 0 |
+| extrato | 8 | 1455,1 | 3,7 | 10,3 | 17,2 | 0 |
+| relatórios | 8 | 1574,4 | 3,6 | 8,8 | 13,8 | 0 |
+
+Não foi medida carga com volume grande na camada web, nem a fila sob milhares de jobs.

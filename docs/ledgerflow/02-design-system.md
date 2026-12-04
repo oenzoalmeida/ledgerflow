@@ -50,3 +50,13 @@ Símbolo, versão horizontal para fundo claro e escuro, símbolo para fundo clar
 ## Revisão contra as diretrizes da Vercel (apenas os ativos e este documento)
 
 Verificado por inspeção: SVGs com `role="img"` e `<title>`; contraste calculado; sem dependência de cor isolada. Não aplicável ainda: foco visível, formulários, navegação por teclado, `prefers-reduced-motion`, que dependem das telas e estão registrados como requisitos.
+
+## Rodada 2: identidade e sistema de design (atual)
+
+- **Símbolo único**: o mesmo SVG de `brand/` é usado no app (`/img/symbol-*.svg`), no favicon e nas imagens institucionais. Não há mais o monograma "LF".
+- **Tipografia**: pilha de fontes do sistema (sem fontes externas e sem arquivo de fonte embutido). IBM Plex não foi embutida.
+- **Paleta**: marinho `#142C45`, azul `#245B78`, menta `#36C9A2` (somente sobre marinho), verde `#1B7F67` para estados positivos em fundo claro, âmbar `#8A5A00`, vermelho `#B3261E`, ardósia `#5B6B7B`, fundo `#F4F7FA`. Estados sempre com texto, nunca só cor.
+- **Componentes**: menu lateral por módulo (recolhível no desktop, gaveta acessível no celular), cabeçalho compacto, KPIs, cartões, tabelas com legenda e rolagem horizontal focável, filtros, paginação, estados vazios, tags de situação, seletor de arquivo, gráficos SVG com tabela alternativa.
+- **Ícones**: sprite próprio (`/img/icons.svg`), desenhado neste projeto.
+- **Referências estudadas** (padrões, sem copiar identidades): Carbon Design System, diretrizes de tabela de dados (https://www.carbondesignsystem.com/building-blocks/core/components/data-table/guidelines); padrões de tela de conciliação (https://appmaster.io/blog/reconciliation-screen-ui-patterns); guias de painel administrativo (https://tessera-ds.ch/guides/admin-dashboard-design).
+- **CSP**: `style-src 'self'` e `script-src 'self'`: não há estilo nem script em linha; larguras vêm de atributos SVG e classes.
