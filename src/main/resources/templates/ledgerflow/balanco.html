@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org" th:replace="~{ledgerflow/layout :: page('Balanço patrimonial', ~{::#pagina})}">
+<body>
+<div id="pagina">
+<div class="pagehead"><div><h1>Balanço patrimonial demonstrativo</h1><p>Posição acumulada até <strong th:text="${em}">hoje</strong>: ativo, passivo e patrimônio líquido.</p></div><div class="actions"></div></div>
+<div th:replace="~{ledgerflow/report-nav :: abas(${aba})}"></div>
+<div th:replace="~{ledgerflow/report-nav :: aviso}"></div>
+<div class="card flush mt">
+  <form class="filters" method="get" th:action="@{/app/{o}/relatorios/balanco(o=${org})}" aria-label="Data do balanço">
+    <div class="field"><label for="ate">Posição em</label><input id="ate" name="ate" type="text" inputmode="numeric" placeholder="dd/mm/aaaa" maxlength="10" pattern="\d{2}/\d{2}/\d{4}" autocomplete="off" title="Data no formato dd/mm/aaaa" th:value="${ate}"></div>
+    <div class="field"><div class="actions"><button class="btn" type="submit">Atualizar</button><a class="btn-ghost" th:href="@{/app/{o}/relatorios/balanco.csv(o=${org}, ate=${ate})}"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-download"/></svg>Exportar CSV</a></div></div>
+  </form>
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Balanço patrimonial">
+    <table class="statement"><caption class="sr">Balanço patrimonial na data selecionada</caption>
+      <thead><tr><th scope="col">Código</th><th scope="col">Conta</th><th scope="col" class="num">Valor</th></tr></thead>
+      <tbody>
+        <tr><th scope="rowgroup" colspan="3">Ativo</th></tr>
+        <tr th:if="${#lists.isEmpty(ativo[1])}"><td colspan="3" class="muted">Sem saldo no ativo</td></tr>
+        <tr th:each="l : ${ativo[1]}"><td th:text="${l[0]}"></td><td th:text="${l[1]}"></td><td class="num" th:text="${l[2]}"></td></tr>
+        <tr class="total"><th scope="row" colspan="2">Total do ativo</th><td class="num" th:text="${ativo[2]}"></td></tr>
+        <tr><th scope="rowgroup" colspan="3">Passivo</th></tr>
+        <tr th:if="${#lists.isEmpty(passivo[1])}"><td colspan="3" class="muted">Sem saldo no passivo</td></tr>
+        <tr th:each="l : ${passivo[1]}"><td th:text="${l[0]}"></td><td th:text="${l[1]}"></td><td class="num" th:text="${l[2]}"></td></tr>
+        <tr class="total"><th scope="row" colspan="2">Total do passivo</th><td class="num" th:text="${passivo[2]}"></td></tr>
+        <tr><th scope="rowgroup" colspan="3">Patrimônio líquido</th></tr>
+        <tr th:each="l : ${pl[1]}"><td th:text="${l[0]}"></td><td th:text="${l[1]}"></td><td class="num" th:text="${l[2]}"></td></tr>
+        <tr><td></td><td>Resultado acumulado (receitas menos despesas)</td><td class="num" th:text="${resultadoAcum}"></td></tr>
+        <tr class="total"><th scope="row" colspan="2">Total do patrimônio líquido</th><td class="num" th:text="${pl[2]}"></td></tr>
+        <tr class="total"><th scope="row" colspan="2">Passivo mais patrimônio líquido</th><td class="num" th:text="${totalPassivoPl}"></td></tr>
+      </tbody></table>
+  </div>
+  <p class="muted pad" role="status"><span th:if="${fecha}">O balanço fecha: ativo é igual a passivo mais patrimônio líquido.</span><span th:unless="${fecha}">Atenção: diferença de <span th:text="${diferenca}"></span> entre ativo e passivo mais patrimônio líquido.</span></p>
+</div>
+</div>
+</body>
+</html>

@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org" th:replace="~{ledgerflow/layout :: page('Processamentos', ~{::#pagina})}">
+<body>
+<div id="pagina">
+<div class="pagehead"><div><h1>Processamentos</h1><p>Importações e conciliações em lote rodam numa fila persistente no PostgreSQL, com tentativas limitadas e registro de erros.</p></div><div class="actions"></div></div>
+<div class="card flush">
+  <form class="filters" method="get" th:action="@{/app/{o}/processamentos(o=${org})}" aria-label="Filtrar processamentos">
+    <div class="field"><label for="f-sit">Situação</label><select id="f-sit" name="situacao"><option value="">Todas</option><option value="QUEUED" th:selected="${situacao == 'QUEUED'}">Na fila</option><option value="RUNNING" th:selected="${situacao == 'RUNNING'}">Em andamento</option><option value="SUCCEEDED" th:selected="${situacao == 'SUCCEEDED'}">Concluídos</option><option value="FAILED" th:selected="${situacao == 'FAILED'}">Com falha</option></select></div>
+    <div class="field"><div class="actions"><button class="btn" type="submit">Filtrar</button><a class="btn-ghost" th:if="${filtrado}" th:href="@{/app/{o}/processamentos(o=${org})}">Limpar</a></div></div>
+  </form>
+  <div th:if="${total == 0}"><div class="empty"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-queue"/></svg><strong>Nenhum processamento</strong>Importações confirmadas e conciliações em lote aparecem aqui.</div></div>
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Processamentos" th:if="${total > 0}">
+    <table><caption class="sr">Processamentos, do mais recente ao mais antigo</caption>
+      <thead><tr><th scope="col">Nº</th><th scope="col">Tipo</th><th scope="col">Situação</th><th scope="col" class="num">Tentativas</th><th scope="col">Resultado ou erro</th><th scope="col">Criado em</th><th scope="col">Ação</th></tr></thead>
+      <tbody><tr th:each="j : ${itens}"><td th:text="${j[0]}"></td><td th:text="${j[1]}"></td><td><span th:class="${'tag ' + j[3]}" th:text="${j[2]}"></span></td><td class="num" th:text="${j[4]}"></td>
+        <td><span th:if="${j[6] != null}" th:text="${j[6]}"></span><span th:if="${j[6] == null}" th:text="${j[5]}"></span></td><td th:text="${j[7]}"></td>
+        <td><form th:if="${podeEscrever and j[8]}" th:action="@{/app/{o}/processamentos/{id}/repetir(o=${org}, id=${j[0]})}" method="post"><button class="btn-sm" type="submit" th:attr="aria-label='Repetir processamento ' + ${j[0]}">Repetir</button></form></td></tr></tbody></table>
+  </div>
+  <nav class="pager" aria-label="Paginação" th:if="${pgs > 1}">
+      <span><span th:text="${total}">0</span> registros, página <span th:text="${pg}">1</span> de <span th:text="${pgs}">1</span></span>
+      <ul>
+        <li th:if="${pg > 1}"><a th:href="@{/app/{o}/processamentos(o=${org}, pagina=${pg - 1}, situacao=${situacao})}" rel="prev" aria-label="Página anterior">Anterior</a></li>
+        <li th:each="n : ${paginas}"><a th:if="${n != pg and n > 0}" th:href="@{/app/{o}/processamentos(o=${org}, pagina=${n}, situacao=${situacao})}" th:text="${n}" th:attr="aria-label='Página ' + ${n}">1</a><span class="cur" th:if="${n == pg}" aria-current="page" th:text="${n}">1</span><span class="gap" th:if="${n == 0}" aria-hidden="true">…</span></li>
+        <li th:if="${pg < pgs}"><a th:href="@{/app/{o}/processamentos(o=${org}, pagina=${pg + 1}, situacao=${situacao})}" rel="next" aria-label="Próxima página">Próxima</a></li>
+      </ul>
+    </nav>
+</div>
+<details class="note mt"><summary>Como a fila funciona</summary>
+  <p>Cada pedido tem uma chave de idempotência: enviar o mesmo arquivo duas vezes não processa duas vezes. Se uma tentativa falha, ela é repetida com espera crescente, até 3 vezes. Depois disso o processamento fica como falha, com o erro registrado, e pode ser repetido manualmente. Se a aplicação cair no meio, a reserva vence em 2 minutos e o processamento volta para a fila. Lançamentos manuais e conciliação par a par continuam síncronos: são operações curtas, de uma linha.</p></details>
+</div>
+</body>
+</html>

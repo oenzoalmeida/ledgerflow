@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org" th:replace="~{ledgerflow/layout :: page('Razão', ~{::#pagina})}">
+<body>
+<div id="pagina">
+<div class="pagehead"><div><h1>Razão</h1><p>Lançamentos de partidas dobradas, do mais recente ao mais antigo.</p></div><div class="actions"><a class="btn" th:if="${podeEscrever}" th:href="@{/app/{o}/lancamentos/novo(o=${org})}"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-plus"/></svg>Novo lançamento</a></div></div>
+<div class="card flush">
+  <form class="filters" method="get" th:action="@{/app/{o}/razao(o=${org})}" role="search" aria-label="Filtrar lançamentos">
+    <div class="field grow"><label for="f-busca">Buscar</label><div class="searchbox"><svg class="ico ico-sm" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-search"/></svg><input id="f-busca" name="busca" type="search" maxlength="80" th:value="${busca}" placeholder="Descrição ou referência"></div></div>
+    <div class="field"><label for="f-de">De</label><input id="f-de" name="de" type="text" inputmode="numeric" placeholder="dd/mm/aaaa" maxlength="10" pattern="\d{2}/\d{2}/\d{4}" autocomplete="off" title="Data no formato dd/mm/aaaa" th:value="${de}"></div><div class="field"><label for="f-ate">Até</label><input id="f-ate" name="ate" type="text" inputmode="numeric" placeholder="dd/mm/aaaa" maxlength="10" pattern="\d{2}/\d{2}/\d{4}" autocomplete="off" title="Data no formato dd/mm/aaaa" th:value="${ate}"></div>
+    <div class="field"><label for="f-conta">Conta</label><select id="f-conta" name="conta"><option value="">Todas</option><option th:each="c : ${contasOpc}" th:value="${c[0]}" th:text="${c[1]}" th:selected="${c[0] == conta}"></option></select></div>
+    <div class="field"><label for="f-tipo">Tipo</label><select id="f-tipo" name="tipo"><option value="">Todos</option><option value="normal" th:selected="${tipo == 'normal'}">Normais</option><option value="estorno" th:selected="${tipo == 'estorno'}">Estornos</option></select></div>
+    <div class="field"><div class="actions"><button class="btn" type="submit">Filtrar</button><a class="btn-ghost" th:if="${filtrado}" th:href="@{/app/{o}/razao(o=${org})}">Limpar</a></div></div>
+  </form>
+  <p class="muted pad" th:if="${total > 0}" role="status"><span th:text="${total}">0</span> lançamentos<span th:if="${filtrado}"> com os filtros aplicados</span>.</p>
+  <div th:if="${total == 0}"><div class="empty"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-book"/></svg><strong>Nenhum lançamento encontrado</strong><span th:if="${filtrado}">Ajuste ou limpe os filtros.</span><span th:unless="${filtrado}">Registre o primeiro lançamento para começar.</span></div></div>
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Lançamentos do razão" th:if="${total > 0}">
+    <table><caption class="sr">Lançamentos do razão</caption>
+      <thead><tr><th scope="col">Data</th><th scope="col">Descrição</th><th scope="col">Referência</th><th scope="col" class="num">Valor</th><th scope="col">Tipo</th><th scope="col">Ação</th></tr></thead>
+      <tbody><tr th:each="e : ${linhas}"><td th:text="${e[1]}"></td><td th:text="${e[2]}"></td><td th:text="${e[3]}"></td><td class="num" th:text="${e[4]}"></td>
+        <td><span class="tag info" th:if="${e[5]}">Estorno</span><span class="tag warn" th:if="${!e[5] and e[6]}">Estornado</span><span class="tag" th:if="${!e[5] and !e[6]}">Normal</span></td>
+        <td><form th:if="${podeEscrever and !e[5] and !e[6]}" th:action="@{/app/{o}/lancamentos/{id}/estorno(o=${org}, id=${e[0]})}" method="post"><input type="hidden" name="chave" th:value="${#strings.randomAlphanumeric(16)}"><button class="btn-sm" type="submit" th:attr="aria-label='Estornar lançamento ' + ${e[0]}">Estornar</button></form></td></tr></tbody>
+    </table>
+  </div>
+  <nav class="pager" aria-label="Paginação" th:if="${pgs > 1}">
+      <span><span th:text="${total}">0</span> registros, página <span th:text="${pg}">1</span> de <span th:text="${pgs}">1</span></span>
+      <ul>
+        <li th:if="${pg > 1}"><a th:href="@{/app/{o}/razao(o=${org}, pagina=${pg - 1}, busca=${busca}, de=${de}, ate=${ate}, conta=${conta}, tipo=${tipo})}" rel="prev" aria-label="Página anterior">Anterior</a></li>
+        <li th:each="n : ${paginas}"><a th:if="${n != pg and n > 0}" th:href="@{/app/{o}/razao(o=${org}, pagina=${n}, busca=${busca}, de=${de}, ate=${ate}, conta=${conta}, tipo=${tipo})}" th:text="${n}" th:attr="aria-label='Página ' + ${n}">1</a><span class="cur" th:if="${n == pg}" aria-current="page" th:text="${n}">1</span><span class="gap" th:if="${n == 0}" aria-hidden="true">…</span></li>
+        <li th:if="${pg < pgs}"><a th:href="@{/app/{o}/razao(o=${org}, pagina=${pg + 1}, busca=${busca}, de=${de}, ate=${ate}, conta=${conta}, tipo=${tipo})}" rel="next" aria-label="Próxima página">Próxima</a></li>
+      </ul>
+    </nav>
+</div>
+</div>
+</body>
+</html>

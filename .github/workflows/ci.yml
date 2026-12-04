@@ -1,8 +1,15 @@
 name: CI
 
+# LedgerFlow: somente testes. Sem segredos, sem publicacao de imagem, sem deploy.
+# Roda na main, em branches feat/** e em PRs; nunca toca producao.
 on:
   push:
+    branches: ['main', 'feat/**']
   pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -18,28 +25,13 @@ jobs:
           java-version: '21'
           cache: maven
       - name: Test
+        # A suite sobe PostgreSQL 17 embutido (zonky); nenhum banco externo ou segredo.
         run: bash ./mvnw --batch-mode --no-transfer-progress test
 
-  # Validação em PostgreSQL real: sobe postgres:16 como serviço, roda a app/suite
-  # com o perfil postgres (migrations V1-V8 de db/migration + db/migration-postgres).
+  # Nome mantido porque a regra de proteção da main exige o check "test-postgres".
+  # Roda só os testes que dependem de recursos do PostgreSQL 17 (gatilhos, razão, fila de jobs).
   test-postgres:
     runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: pratoja
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U postgres"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-    env:
-      PRATOJA_ADMIN_PASSWORD: SeederAdmin123
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v5
@@ -47,10 +39,5 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
-      - name: Test (PostgreSQL 16)
-        env:
-          SPRING_PROFILES_ACTIVE: postgres
-          DATABASE_URL: jdbc:postgresql://localhost:5432/pratoja
-          DATABASE_USERNAME: postgres
-          DATABASE_PASSWORD: postgres
-        run: bash ./mvnw --batch-mode --no-transfer-progress test
+      - name: Testes dependentes de PostgreSQL
+        run: bash ./mvnw --batch-mode --no-transfer-progress test -Dtest='LedgerPostgresTests,PostgresTriggerTests,JobQueueTests,JobQueueHardeningTests' -Dsurefire.failIfNoSpecifiedTests=false

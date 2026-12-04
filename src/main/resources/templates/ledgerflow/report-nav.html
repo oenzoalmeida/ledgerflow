@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<body>
+<nav th:fragment="abas(aba)" class="tabs" aria-label="Relatórios">
+  <a th:href="@{/app/{o}/relatorios(o=${org})}" th:attr="aria-current=${aba == 'balancete'} ? 'page' : null">Balancete</a>
+  <a th:href="@{/app/{o}/relatorios/dre(o=${org})}" th:attr="aria-current=${aba == 'dre'} ? 'page' : null">DRE</a>
+  <a th:href="@{/app/{o}/relatorios/balanco(o=${org})}" th:attr="aria-current=${aba == 'balanco'} ? 'page' : null">Balanço patrimonial</a>
+  <a th:href="@{/app/{o}/relatorios/razao-conta(o=${org})}" th:attr="aria-current=${aba == 'razao'} ? 'page' : null">Razão por conta</a>
+</nav>
+<p th:fragment="aviso" class="note"><strong>Demonstrativo e acadêmico.</strong> Estes relatórios usam convenções simplificadas (veja a página de convenções contábeis na documentação) e não substituem a contabilidade oficial nem orientação profissional.</p>
+</body>
+</html>

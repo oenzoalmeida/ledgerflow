@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org" th:fragment="page(titulo, conteudo)">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title th:text="${titulo} + ' · ' + ${orgName} + ' · LedgerFlow'">LedgerFlow</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="/css/ledgerflow.css">
+<script src="/js/app.js"></script>
+</head>
+<body>
+<a class="skip" href="#conteudo">Ir para o conteúdo</a>
+<div class="app">
+  <aside class="sidebar" id="sidebar" aria-label="Navegação principal">
+    <div class="side-head"><a class="brand" th:href="@{/app/{o}/painel(o=${org})}" aria-label="LedgerFlow, ir para o painel"><img src="/img/symbol-dark.svg" alt="" width="32" height="32"><span class="lbl">LedgerFlow</span></a>
+      <button type="button" class="icon-btn close-nav" id="nav-close" aria-label="Fechar menu"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-x"/></svg></button></div>
+    <p class="org"><strong th:text="${orgName}">Organização</strong><span th:text="${papel}">Papel</span></p>
+    <nav aria-label="Módulos">
+      <ul class="navgroup">
+        <li><h2 class="navtitle">Visão geral</h2>
+        <ul>
+          <li><a class="navlink" th:href="@{/app/{o}/painel(o=${org})}" th:attr="aria-current=${pagina == 'painel'} ? 'page' : null"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-home"/></svg><span class="lbl">Painel</span></a></li>
+        </ul></li>
+        <li><h2 class="navtitle">Contabilidade</h2>
+        <ul>
+          <li><a class="navlink" th:href="@{/app/{o}/razao(o=${org})}" th:attr="aria-current=${pagina == 'razao'} ? 'page' : null"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-book"/></svg><span class="lbl">Razão contábil</span></a></li>
+          <li><a class="navlink" th:href="@{/app/{o}/contas(o=${org})}" th:attr="aria-current=${pagina == 'contas'} ? 'page' : null"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-list"/></svg><span class="lbl">Plano de contas</span></a></li>
+        </ul></li>
+        <li><h2 class="navtitle">Banco</h2>
+        <ul>
+          <li><a class="navlink" th:href="@{/app/{o}/extrato(o=${org})}" th:attr="aria-current=${pagina == 'extrato'} ? 'page' : null"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-bank"/></svg><span class="lbl">Extratos</span></a></li>
+          <li th:if="${podeEscrever}"><a class="navlink" th:href="@{/app/{o}/importar(o=${org})}" th:attr="aria-current=${pagina == 'importar'} ? 'page' : null"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-upload"/></svg><span class="lbl">Importar extrato</span></a></li>
+          <li><a class="navlink" th:href="@{/app/{o}/conciliacao(o=${org})}" th:attr="aria-current=${pagina == 'conciliacao'} ? 'page' : null"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-link"/></svg><span class="lbl">Conciliação</span></a></li>
+          <li><a class="navlink" th:href="@{/app/{o}/divergencias(o=${org})}" th:attr="aria-current=${pagina == 'divergencias'} ? 'page' : null"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-alert"/></svg><span class="lbl">Divergências</span></a></li>
+        </ul></li>
+        <li><h2 class="navtitle">Análise</h2>
+        <ul>
+          <li><a class="navlink" th:href="@{/app/{o}/relatorios(o=${org})}" th:attr="aria-current=${pagina == 'relatorios'} ? 'page' : null"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-chart"/></svg><span class="lbl">Relatórios</span></a></li>
+          <li><a class="navlink" th:href="@{/app/{o}/auditoria(o=${org})}" th:attr="aria-current=${pagina == 'auditoria'} ? 'page' : null"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-shield"/></svg><span class="lbl">Auditoria</span></a></li>
+          <li><a class="navlink" th:href="@{/app/{o}/processamentos(o=${org})}" th:attr="aria-current=${pagina == 'processamentos'} ? 'page' : null"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-queue"/></svg><span class="lbl">Processamentos</span></a></li>
+        </ul></li>
+        <li><h2 class="navtitle">Administração</h2>
+        <ul>
+          <li th:if="${podeAdmin}"><a class="navlink" th:href="@{/app/{o}/equipe(o=${org})}" th:attr="aria-current=${pagina == 'equipe'} ? 'page' : null"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-users"/></svg><span class="lbl">Equipe e permissões</span></a></li>
+          <li th:if="${podeAdmin}"><a class="navlink" th:href="@{/app/{o}/configuracoes(o=${org})}" th:attr="aria-current=${pagina == 'configuracoes'} ? 'page' : null"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-settings"/></svg><span class="lbl">Configurações</span></a></li>
+        </ul></li>
+      </ul>
+    </nav>
+    <div class="side-foot">
+      <button type="button" class="side-btn" id="nav-collapse" aria-pressed="false" title="Recolher ou expandir o menu"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-chevrons-left"/></svg><span class="lbl">Recolher menu</span></button>
+    </div>
+  </aside>
+  <div class="scrim" id="scrim" aria-hidden="true"></div>
+  <div class="main">
+    <header class="topbar">
+      <button type="button" class="icon-btn" id="nav-toggle" aria-controls="sidebar" aria-expanded="false" aria-label="Abrir menu"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-menu"/></svg></button>
+      <div class="crumb"><span th:text="${titulo}">Página</span><small th:text="${orgName}">Organização</small></div>
+      <a class="icon-btn" th:href="@{/}" th:if="${multiOrg}" title="Trocar de organização"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-building"/></svg><span class="sr">Trocar de organização</span></a>
+      <div class="usermenu">
+        <button type="button" class="icon-btn" id="user-menu-btn" aria-haspopup="true" aria-expanded="false" aria-controls="user-menu"><span class="avatar" aria-hidden="true" th:text="${#strings.substring(usuario,0,1)}">U</span><span class="sr">Menu do usuário</span><svg class="ico ico-sm" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-chevron-down"/></svg></button>
+        <div class="panel" id="user-menu" hidden>
+          <div class="who"><strong th:text="${usuario}">Usuário</strong><span class="muted" th:text="${papel}">Papel</span></div>
+          <a th:href="@{/conta}"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-user"/></svg>Minha conta e senha</a>
+          <a th:href="@{/}"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-building"/></svg>Minhas organizações</a>
+          <a th:href="@{/plataforma}" th:if="${platformAdmin}"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-settings"/></svg>Administração da plataforma</a>
+          <form th:action="@{/logout}" method="post"><button type="submit"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-logout"/></svg>Sair</button></form>
+        </div>
+      </div>
+    </header>
+    <main class="content" id="conteudo" tabindex="-1">
+      <p class="note demo-banner" role="note" th:if="${orgName != null and #strings.contains(orgName, '(demo)')}"><strong>Dados fictícios de demonstração.</strong> Nomes, valores e datas desta organização são inventados e não representam movimentações reais.</p>
+      <div class="msgs" th:if="${ok != null or erro != null}">
+        <p class="msg ok" role="status" th:if="${ok}"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-check"/></svg><span th:text="${ok}"></span></p>
+        <p class="msg erro" role="alert" th:if="${erro}"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-alert"/></svg><span th:text="${erro}"></span></p>
+      </div>
+      <div th:replace="${conteudo}">conteúdo</div>
+    </main>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,94 @@
+name: Docker smoke (descartavel)
+
+# LedgerFlow: valida Dockerfile, Compose, init do Postgres, migracoes, health check, persistencia e
+# encerramento gracioso em um runner descartavel e gratuito do GitHub. Nao publica imagem, nao faz login
+# em registry, nao usa segredos e nao toca producao. Senhas abaixo sao descartaveis e so existem no runner.
+on:
+  push:
+    branches: ['main', 'feat/**']
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: docker-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      LEDGERFLOW_DB_PASSWORD: smoke-db-password-descartavel
+      LEDGERFLOW_DEMO: 'true'
+      LEDGERFLOW_DEMO_PASSWORD: smoke-demo-password-12
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Valida o arquivo Compose
+        run: docker compose config --quiet
+
+      - name: Constroi a imagem e sobe Postgres + aplicacao
+        run: docker compose up -d --build
+
+      - name: Espera o health check da aplicacao
+        run: |
+          for i in $(seq 1 60); do
+            s=$(docker inspect --format '{{.State.Health.Status}}' "$(docker compose ps -q app)" 2>/dev/null || echo starting)
+            echo "tentativa $i: $s"
+            [ "$s" = healthy ] && exit 0
+            sleep 5
+          done
+          docker compose logs app | tail -80
+          exit 1
+
+      - name: Confirma migracoes, tela de login e dados de demonstracao
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/login)
+          test "$code" = 200
+          v=$(docker compose exec -T db psql -U ledgerflow -d ledgerflow -tAc "select max(version::int) from flyway_schema_history where success")
+          echo "ultima migracao: $v"
+          test "$v" -ge 6
+          n=$(docker compose exec -T db psql -U ledgerflow -d ledgerflow -tAc "select count(*) from organizations where name like 'Nexo%'")
+          test "$n" = 1
+
+      - name: Login real pelo HTTP e painel da organizacao demo
+        run: |
+          B=http://127.0.0.1:8080; J=$(mktemp)
+          tok=$(curl -s -c "$J" "$B/login" | grep -o 'name="_csrf" value="[^"]*"' | head -1 | sed 's/.*value="//; s/"$//')
+          test -n "$tok"
+          curl -s -b "$J" -c "$J" -o /dev/null -w '%{http_code} %{redirect_url}\n' --data-urlencode "_csrf=$tok" --data-urlencode "username=admin@demo.test" --data-urlencode "email=admin@demo.test" --data-urlencode "password=smoke-demo-password-12" --data-urlencode "senha=smoke-demo-password-12" "$B/login" | tee /tmp/login.out
+          dest=$(awk '{print $2}' /tmp/login.out)
+          test -n "$dest"
+          curl -s -L -b "$J" -c "$J" "$dest" -o /tmp/painel.html
+          grep -q "Nexo" /tmp/painel.html
+          grep -q "Dados fictícios de demonstração" /tmp/painel.html
+
+      - name: Persistencia apos derrubar e subir de novo (sem remover volume)
+        run: |
+          docker compose down
+          docker compose up -d
+          for i in $(seq 1 60); do
+            s=$(docker inspect --format '{{.State.Health.Status}}' "$(docker compose ps -q app)" 2>/dev/null || echo starting)
+            [ "$s" = healthy ] && break
+            sleep 5
+          done
+          test "$s" = healthy
+          n=$(docker compose exec -T db psql -U ledgerflow -d ledgerflow -tAc "select count(*) from organizations where name like 'Nexo%'")
+          test "$n" = 1
+
+      - name: Encerramento gracioso (SIGTERM)
+        run: |
+          cid=$(docker compose ps -q app)
+          docker compose stop -t 40 app
+          code=$(docker inspect --format '{{.State.ExitCode}}' "$cid")
+          echo "codigo de saida: $code"
+          docker logs "$cid" 2>&1 | tail -20
+          # 0 ou 143 (SIGTERM tratado pela JVM); qualquer outro valor indica morte forcada
+          test "$code" = 0 -o "$code" = 143
+
+      - name: Limpa o ambiente descartavel
+        if: always()
+        run: docker compose down -v

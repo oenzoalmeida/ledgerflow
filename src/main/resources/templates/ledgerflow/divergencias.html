@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org" th:replace="~{ledgerflow/layout :: page('Divergências', ~{::#pagina})}">
+<body>
+<div id="pagina">
+<div class="pagehead"><div><h1>Divergências</h1><p>Itens sem par e sem nenhuma sugestão de conciliação. Os pendentes que têm sugestão ficam em Conciliação.</p></div><div class="actions"></div></div>
+<div th:replace="~{ledgerflow/fragments :: pendencias(${c})}"></div>
+<div th:replace="~{ledgerflow/fragments :: indisponivel(${c}, ${limiteCalculo})}"></div>
+<section class="grid kpis" aria-label="Valores divergentes" th:if="${c.available}">
+  <div class="kpi info"><span class="k">Divergente no banco</span><span class="v" th:text="${totalBanco}">R$ 0,00</span><span class="d"><span th:text="${c.divergent}">0</span> transações sem par e sem sugestão</span></div>
+  <div class="kpi info"><span class="k">Divergente no razão</span><span class="v" th:text="${totalRazao}">R$ 0,00</span><span class="d"><span th:text="${c.entryDivergent}">0</span> lançamentos em contas bancárias</span></div>
+  <div class="kpi warn"><span class="k">Diferença</span><span class="v" th:text="${diferenca}">R$ 0,00</span><span class="d">Banco menos razão, só itens divergentes</span></div>
+</section>
+<section class="card flush mt" aria-labelledby="h-b"><div class="card-h pad"><h2 id="h-b">No banco e fora do razão</h2></div>
+  <div th:if="${c.available and #lists.isEmpty(banco.rows)}"><div class="empty"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-check"/></svg><strong>Nenhuma divergência</strong>Tudo deste lado tem par ou sugestão.</div></div>
+  <div class="table-wrap" tabindex="0" role="region" aria-label="No banco e fora do razão" th:unless="${#lists.isEmpty(banco.rows)}"><table><caption class="sr">Transações do banco sem par no razão</caption>
+    <thead><tr><th scope="col">Data</th><th scope="col">Descrição</th><th scope="col">Referência</th><th scope="col" class="num">Valor</th></tr></thead>
+    <tbody><tr th:each="i : ${banco.rows}"><td th:text="${i[1]}"></td><td th:text="${i[2]}"></td><td th:text="${i[3]}"></td><td class="num" th:text="${i[4]}"></td></tr></tbody></table></div>
+  <div th:replace="~{ledgerflow/fragments :: pager(${banco})}"></div>
+  </section>
+<section class="card flush mt" aria-labelledby="h-r"><div class="card-h pad"><h2 id="h-r">No razão e fora do banco</h2></div>
+  <div th:if="${c.available and #lists.isEmpty(razao.rows)}"><div class="empty"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-check"/></svg><strong>Nenhuma divergência</strong>Tudo deste lado tem par ou sugestão.</div></div>
+  <div class="table-wrap" tabindex="0" role="region" aria-label="No razão e fora do banco" th:unless="${#lists.isEmpty(razao.rows)}"><table><caption class="sr">Lançamentos em contas bancárias sem par no extrato</caption>
+    <thead><tr><th scope="col">Data</th><th scope="col">Descrição</th><th scope="col">Referência</th><th scope="col" class="num">Valor</th></tr></thead>
+    <tbody><tr th:each="i : ${razao.rows}"><td th:text="${i[1]}"></td><td th:text="${i[2]}"></td><td th:text="${i[3]}"></td><td class="num" th:text="${i[4]}"></td></tr></tbody></table></div>
+  <div th:replace="~{ledgerflow/fragments :: pager(${razao})}"></div>
+  </section>
+</div>
+</body>
+</html>

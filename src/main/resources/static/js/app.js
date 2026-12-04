@@ -1,83 +1,85 @@
-const money = new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'});
-const csrfToken=form=>form?.querySelector('input[name="_csrf"]')?.value||decodeURIComponent(document.cookie.split('; ').find(c=>c.startsWith('XSRF-TOKEN='))?.split('=')[1]||'');
-function toast(message,error=false){const el=document.createElement('div');el.className='toast'+(error?' error':'');el.setAttribute('role',error?'alert':'status');el.setAttribute('aria-live',error?'assertive':'polite');el.textContent=message;document.body.append(el);setTimeout(()=>el.remove(),2800)}
-const cartBase=()=>document.querySelector('[data-cart-base]')?.dataset.cartBase||'/api/cart';
-async function cartCount(){try{const r=await fetch(cartBase());if(!r.ok)return;const c=await r.json();document.querySelectorAll('[data-cart-count]').forEach(e=>{const changed=e.textContent!==String(c.count);e.textContent=c.count;if(changed){e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop')}})}catch{}}
-document.querySelectorAll('[data-minus]').forEach(b=>b.onclick=()=>{const i=b.parentElement.querySelector('input');i.value=Math.max(1,+i.value-1)});
-document.querySelectorAll('[data-plus]').forEach(b=>b.onclick=()=>{const i=b.parentElement.querySelector('input');i.value=Math.min(20,+i.value+1)});
-document.querySelectorAll('.builder fieldset').forEach(group=>group.addEventListener('change',e=>{const max=+group.dataset.max;if(e.target.type==='checkbox'&&group.querySelectorAll('input:checked').length>max){e.target.checked=false;toast(`Escolha no máximo ${max} opções.`,true)}updateBuilder()}));
-function updateBuilder(){const form=document.querySelector('.builder');if(!form)return;let total=+form.dataset.basePrice;const names=[];form.querySelectorAll('input:checked').forEach(i=>{total+=+i.dataset.price;names.push(i.closest('label').querySelector('strong').textContent)});document.querySelector('[data-builder-total]').textContent=money.format(total);document.querySelector('[data-selection-summary]').textContent=names.length?names.join(' · '):'Faça suas escolhas para continuar.'}
-document.querySelectorAll('.add-cart-form').forEach(form=>form.addEventListener('submit',async e=>{e.preventDefault();const options=[...form.querySelectorAll('input[type=radio]:checked,input[type=checkbox]:checked')].map(i=>+i.value);for(const group of form.querySelectorAll('fieldset')){if(group.querySelectorAll('input:checked').length<+group.dataset.min){toast('Complete as escolhas obrigatórias.',true);group.scrollIntoView({behavior:'smooth',block:'center'});return}}const payload={productId:+form.dataset.product,quantity:+(form.querySelector('[name=quantity]')?.value||1),optionIds:options,notes:form.querySelector('[name=notes]')?.value||''};const token=csrfToken(form);const headers={'Content-Type':'application/json'};if(token)headers['X-XSRF-TOKEN']=token;const r=await fetch(cartBase()+'/items',{method:'POST',headers,body:JSON.stringify(payload)});if(r.ok){toast('Adicionado à sacola!');cartCount()}else{const d=await r.json().catch(()=>({message:'Não foi possível adicionar.'}));toast(d.message||'Não foi possível adicionar.',true)}}));
-updateBuilder();cartCount();
-
-document.querySelectorAll('.quick-add-form').forEach(form=>form.addEventListener('submit',async event=>{
-  event.preventDefault();
-  const button=form.querySelector('button');
-  button.disabled=true;
-  try{
-    const token=csrfToken(form);
-    const headers={'Content-Type':'application/json'};
-    if(token)headers['X-XSRF-TOKEN']=token;
-    const response=await fetch(cartBase()+'/items',{method:'POST',headers,body:JSON.stringify({productId:+form.dataset.product,quantity:1,optionIds:[],notes:''})});
-    if(!response.ok){
-      const data=await response.json().catch(()=>({message:'Não foi possível adicionar.'}));
-      throw new Error(data.message||'Não foi possível adicionar.');
+(function () {
+  var d = document.documentElement;
+  d.classList.add('js');
+  try { if (localStorage.getItem('lf-nav') === 'min') d.classList.add('nav-min'); } catch (e) {}
+  document.addEventListener('DOMContentLoaded', function () {
+    var body = document.body;
+    var toggle = document.getElementById('nav-toggle');
+    var side = document.getElementById('sidebar');
+    var scrim = document.getElementById('scrim');
+    var closeBtn = document.getElementById('nav-close');
+    if (closeBtn) closeBtn.addEventListener('click', function () { setOpen(false); });
+    var mq = window.matchMedia('(max-width: 899px)');
+    function setOpen(open) {
+      body.classList.toggle('nav-open', open);
+      if (toggle) { toggle.setAttribute('aria-expanded', String(open)); }
+      if (side && mq.matches) { if (open) { var f = side.querySelector('a'); if (f) f.focus(); } else if (toggle) { toggle.focus(); } }
     }
-    toast('Adicionado à sacola!');
-    cartCount();
-  }catch(error){
-    toast(error.message||'Não foi possível adicionar.',true);
-  }finally{
-    button.disabled=false;
-  }
-}));
-
-document.querySelectorAll('form[data-confirm]').forEach(form=>form.addEventListener('submit',event=>{
-  if(!window.confirm(form.dataset.confirm))event.preventDefault();
-}));
-
-// ---- Abas com indicador deslizante e estado ativo (micro-interações de navegação) ----
-// Marca a aba da página atual (aria-current) e posiciona a "pílula" da barra móvel.
-// Não altera rotas nem conteúdo; se algo faltar na página, simplesmente não faz nada.
-(function(){
-  const path=location.pathname;
-  function score(href){
-    if(!href||href==='#')return 0;
-    if(href===path)return 10000+href.length;
-    if(href!=='/'&&path.startsWith(href.endsWith('/')?href:href+'/'))return href.length;
-    return 0;
-  }
-  function pickActive(nav){
-    const links=[...nav.querySelectorAll('a[href]')];
-    // Páginas sem aba própria herdam a aba mais próxima:
-    // produto→cardápio, checkout→sacola, pedidos/histórico→perfil.
-    const alias=[['/produto/','/cardapio'],['/checkout','/carrinho'],['/pedidos/','/perfil'],['/historico','/perfil']];
-    let forced=null;
-    for(const[frag,target]of alias){if(path.includes(frag)){forced=target;break}}
-    let best=null,bestScore=0;
-    for(const a of links){
-      const href=a.getAttribute('href');
-      if(forced&&href&&href.includes(forced))return a;
-      const s=score(href);
-      if(s>bestScore){bestScore=s;best=a}
+    if (toggle) toggle.addEventListener('click', function () { setOpen(!body.classList.contains('nav-open')); });
+    if (scrim) scrim.addEventListener('click', function () { setOpen(false); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && body.classList.contains('nav-open')) setOpen(false); });
+    var collapse = document.getElementById('nav-collapse');
+    if (collapse) {
+      collapse.setAttribute('aria-pressed', String(d.classList.contains('nav-min')));
+      collapse.addEventListener('click', function () {
+        var min = d.classList.toggle('nav-min');
+        collapse.setAttribute('aria-pressed', String(min));
+        try { localStorage.setItem('lf-nav', min ? 'min' : 'max'); } catch (e) {}
+      });
     }
-    return best;
-  }
-  function setup(nav,pill){
-    if(!nav)return;
-    const active=pickActive(nav);
-    if(!active)return;
-    active.classList.add('active');
-    active.setAttribute('aria-current','page');
-    if(!pill)return;
-    const place=()=>{
-      const x=active.offsetLeft+(active.offsetWidth-pill.offsetWidth)/2;
-      pill.style.transform=`translate(${Math.max(4,x)}px,-50%)`;
-    };
-    place();
-    requestAnimationFrame(()=>nav.classList.add('nav-ready'));
-    let rT;addEventListener('resize',()=>{clearTimeout(rT);rT=setTimeout(place,120)});
-  }
-  setup(document.querySelector('.mobile-nav'),document.querySelector('.mobile-nav-pill'));
-  setup(document.querySelector('.desktop-nav'),null);
+    var um = document.getElementById('user-menu-btn'), panel = document.getElementById('user-menu');
+    if (um && panel) {
+      um.addEventListener('click', function () { var o = panel.hidden; panel.hidden = !o; um.setAttribute('aria-expanded', String(o)); });
+      document.addEventListener('click', function (e) { if (!panel.hidden && !panel.contains(e.target) && !um.contains(e.target)) { panel.hidden = true; um.setAttribute('aria-expanded', 'false'); } });
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !panel.hidden) { panel.hidden = true; um.setAttribute('aria-expanded', 'false'); um.focus(); } });
+    }
+    // seletor de arquivo
+    document.querySelectorAll('[data-file]').forEach(function (box) {
+      var input = box.querySelector('input[type=file]'), name = box.querySelector('[data-file-name]'), drop = box;
+      if (!input || !name) return;
+      input.addEventListener('change', function () { name.textContent = input.files.length ? input.files[0].name + ' (' + Math.max(1, Math.round(input.files[0].size / 1024)) + ' KB)' : 'Nenhum arquivo selecionado'; box.classList.toggle('has-file', input.files.length > 0); });
+      ['dragenter', 'dragover'].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add('drag'); }); });
+      ['dragleave', 'drop'].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.remove('drag'); }); });
+      drop.addEventListener('drop', function (e) { if (e.dataTransfer && e.dataTransfer.files.length) { input.files = e.dataTransfer.files; input.dispatchEvent(new Event('change')); } });
+    });
+    // estado de carregamento nos formularios
+    document.querySelectorAll('form[data-loading]').forEach(function (f) {
+      f.addEventListener('submit', function () {
+        var b = f.querySelector('button[type=submit]');
+        if (b && !b.disabled) { b.setAttribute('aria-busy', 'true'); b.classList.add('loading'); var t = b.getAttribute('data-loading-text'); if (t) b.querySelector('.lbl').textContent = t; setTimeout(function () { b.disabled = true; }, 0); }
+      });
+    });
+    // lancamento com varias partidas: totais ao vivo, linhas extras sob demanda
+    document.querySelectorAll('form[data-lanc]').forEach(function (f) {
+      var rows = [].slice.call(f.querySelectorAll('[data-row]')), add = f.querySelector('[data-add-row]');
+      var sd = f.querySelector('[data-sum-d]'), sc = f.querySelector('[data-sum-c]'), bal = f.querySelector('[data-balance]');
+      function num(t) { t = (t || '').replace(/[^0-9,.-]/g, ''); if (t.indexOf(',') >= 0) t = t.replace(/\./g, '').replace(',', '.'); var v = parseFloat(t); return isNaN(v) ? 0 : Math.round(v * 100); }
+      function brl(c) { return 'R$\u00a0' + (c / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+      function used(r) { return r.querySelector('select[name=conta]').value !== '' || r.querySelector('input[name=valor]').value.trim() !== ''; }
+      function sum() {
+        var d = 0, c = 0;
+        rows.forEach(function (r) { var v = num(r.querySelector('input[name=valor]').value); if (r.querySelector('select[name=lado]').value === 'C') c += v; else d += v; });
+        sd.textContent = brl(d); sc.textContent = brl(c);
+        if (d === 0 && c === 0) bal.textContent = '';
+        else if (d === c) { bal.textContent = 'Débitos e créditos estão iguais.'; bal.className = 'balance ok'; }
+        else { bal.textContent = 'Diferença de ' + brl(Math.abs(d - c)) + ': ajuste os valores para igualar débitos e créditos.'; bal.className = 'balance bad'; }
+      }
+      function visible() { var n = 2; rows.forEach(function (r, i) { if (used(r)) n = Math.max(n, i + 1); }); return n; }
+      var shown = visible();
+      function render() { rows.forEach(function (r, i) { r.hidden = i >= shown; }); if (add) add.hidden = shown >= rows.length; }
+      if (add) { render(); add.addEventListener('click', function () { shown = Math.min(rows.length, shown + 1); render(); var r = rows[shown - 1]; if (r) r.querySelector('select').focus(); }); }
+      f.addEventListener('input', sum); f.addEventListener('change', sum); sum();
+    });
+    // mostrar/ocultar senha
+    document.querySelectorAll('[data-pw]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var input = document.getElementById(btn.getAttribute('data-pw'));
+        var show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        btn.setAttribute('aria-pressed', String(show));
+        btn.setAttribute('aria-label', show ? 'Ocultar senha' : 'Mostrar senha');
+        btn.querySelector('use').setAttribute('href', '/img/icons.svg#' + (show ? 'i-eye-off' : 'i-eye'));
+      });
+    });
+  });
 })();

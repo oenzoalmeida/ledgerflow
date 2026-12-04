@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org" th:replace="~{ledgerflow/layout :: page('Painel', ~{::#pagina})}">
+<body>
+<div id="pagina">
+<div class="pagehead"><div><h1>Painel</h1><p>Visão geral de <span th:text="${orgName}">organização</span>, calculada a partir dos dados da aplicação.</p></div><div class="actions"><a class="btn" th:if="${podeEscrever}" th:href="@{/app/{o}/lancamentos/novo(o=${org})}"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-plus"/></svg>Novo lançamento</a></div></div>
+<section class="grid kpis" aria-label="Indicadores">
+  <div class="kpi info"><span class="k"><svg class="ico ico-sm" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-bank"/></svg>Saldo nas contas bancárias</span><span class="v" th:text="${saldo}">R$ 0,00</span><span class="d">Razão, contas marcadas como bancárias</span></div>
+  <div class="kpi"><span class="k"><svg class="ico ico-sm" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-list"/></svg>Transações no extrato</span><span class="v" th:text="${#numbers.formatInteger(k.bankTx,1,'POINT')}">0</span><span class="d"><span th:text="${#numbers.formatInteger(k.entries,1,'POINT')}">0</span> lançamentos no razão</span></div>
+  <div class="kpi ok"><span class="k"><svg class="ico ico-sm" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-link"/></svg>Taxa de conciliação</span><span class="v"><span th:text="${#numbers.formatDecimal(taxa,1,'POINT',1,'COMMA')}">0</span>%</span><span class="d"><span th:text="${k.matched}">0</span> de <span th:text="${k.bankTx}">0</span> transações conciliadas</span></div>
+  <div class="kpi warn"><span class="k"><svg class="ico ico-sm" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-queue"/></svg>Pendentes</span><span class="v" th:text="${#numbers.formatInteger(c.bankPending,1,'POINT')}">0</span><span class="d">Transações sem par no razão</span></div>
+  <div class="kpi info"><span class="k"><svg class="ico ico-sm" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-link"/></svg>Com sugestão</span><span class="v" th:text="${c.withSuggestion != null ? #numbers.formatInteger(c.withSuggestion,1,'POINT') : 'Indisponível'}">0</span><span class="d">Há lançamento sugerido: confirme ou revise</span></div>
+  <div class="kpi bad"><span class="k"><svg class="ico ico-sm" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-alert"/></svg>Divergentes</span><span class="v" th:text="${c.divergent != null ? #numbers.formatInteger(c.divergent,1,'POINT') : 'Indisponível'}">0</span><span class="d">Sem par e sem sugestão</span></div>
+</section>
+<section class="grid two" aria-label="Movimentação">
+  <div class="card">
+    <div class="card-h"><h2 id="h-mov">Entradas e saídas por mês (R$)</h2></div>
+    <div th:if="${barras == null}" class="empty"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-chart"/></svg><strong>Sem movimentação ainda</strong>Importe um extrato para ver as entradas e saídas.</div>
+    <div th:unless="${barras == null}">
+      <svg class="chart" viewBox="0 0 640 220" role="img" aria-labelledby="h-mov chart-mov-desc"><title>Entradas e saídas por mês</title><desc id="chart-mov-desc">Barras de entradas e saídas do extrato por mês. Os valores estão na tabela abaixo.</desc>
+        <g th:each="t : ${barras.yTicks}"><line class="grid-l" x1="84" x2="624" th:attr="y1=${t.y},y2=${t.y}"/><text text-anchor="end" x="78" th:attr="y=${t.y + 4}" th:text="${t.label}"></text></g>
+        <rect th:each="b : ${barras.bars}" th:class="${b.css}" rx="2" th:attr="x=${b.x},y=${b.y},width=${b.w},height=${b.h}"><title th:text="${b.label}"></title></rect>
+        <text th:each="t : ${barras.xTicks}" text-anchor="middle" th:attr="x=${t.x},y=${t.y}" th:text="${t.label}"></text>
+      </svg>
+      <ul class="legend"><li><i class="c-green"></i>Entradas</li><li><i class="c-amber"></i>Saídas</li></ul>
+      <details class="chart-fallback"><summary>Ver valores em tabela</summary>
+        <div class="table-wrap"><table><caption class="sr">Entradas e saídas por mês</caption><thead><tr><th scope="col">Mês</th><th scope="col" class="num">Entradas</th><th scope="col" class="num">Saídas</th></tr></thead>
+        <tbody><tr th:each="r : ${meses}"><td th:text="${r.label}"></td><td class="num" th:text="${#numbers.formatDecimal(r.in,1,'POINT',2,'COMMA')}"></td><td class="num" th:text="${#numbers.formatDecimal(r.out,1,'POINT',2,'COMMA')}"></td></tr></tbody></table></div></details>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-h"><h2>Estado da conciliação</h2></div>
+    <div th:if="${k.bankTx == 0}" class="empty"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-link"/></svg><strong>Nada para conciliar</strong>Os estados aparecem depois da primeira importação.</div>
+    <div th:unless="${k.bankTx == 0}">
+      <svg class="stackbar" viewBox="0 0 100 8" preserveAspectRatio="none" role="img" th:attr="aria-label='Conciliação: ' + ${taxa} + '% das transações conciliadas'"><rect th:each="e : ${estados}" th:class="${e[2]}" height="8" th:attr="x=${e[4]},width=${e[3]}"/></svg>
+      <ul class="legend"><li th:each="e : ${estados}"><i th:class="${e[2]}"></i><span th:text="${e[0]}">Estado</span>: <strong th:text="${#numbers.formatInteger(e[1],1,'POINT')}">0</strong></li></ul>
+      <p class="note" role="status" th:unless="${estadosOk}">Detalhe indisponível: há mais de <strong th:text="${#numbers.formatInteger(limiteCalculo,1,'POINT')}">20.000</strong> pendências. O total de pendentes é exato; sugestões, revisão manual e divergentes não são zero, apenas não foram calculados.</p>
+      <p><a th:href="@{/app/{o}/conciliacao(o=${org})}">Abrir conciliação</a></p>
+    </div>
+  </div>
+</section>
+<section class="grid two mt" aria-label="Evolução">
+  <div class="card">
+    <div class="card-h"><h2 id="h-evo">Evolução do saldo do extrato (R$)</h2><span class="muted">Últimos dias com movimento</span></div>
+    <div th:if="${linha == null}" class="empty"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-chart"/></svg><strong>Sem série temporal</strong>Importe um extrato para acompanhar a evolução.</div>
+    <div th:unless="${linha == null}">
+      <svg class="chart" viewBox="0 0 640 220" role="img" aria-labelledby="h-evo chart-evo-desc"><title>Evolução do saldo acumulado do extrato</title><desc id="chart-evo-desc">Linha com o saldo acumulado do extrato por dia.</desc>
+        <g th:each="t : ${linha.yTicks}"><line class="grid-l" x1="84" x2="624" th:attr="y1=${t.y},y2=${t.y}"/><text text-anchor="end" x="78" th:attr="y=${t.y + 4}" th:text="${t.label}"></text></g>
+        <path class="area" th:attr="d=${linha.area}"/><path class="line" th:attr="d=${linha.line}"/>
+        <circle class="dot" r="3" th:each="d : ${linha.dots}" th:attr="cx=${d[0]},cy=${d[1]}"/>
+        <text th:each="t : ${linha.xTicks}" text-anchor="middle" th:attr="x=${t.x},y=${t.y}" th:text="${t.label}"></text>
+      </svg>
+      <details class="chart-fallback"><summary>Ver valores em tabela</summary>
+        <div class="table-wrap"><table><caption class="sr">Saldo acumulado por dia</caption><thead><tr><th scope="col">Dia</th><th scope="col" class="num">Saldo acumulado</th></tr></thead>
+        <tbody><tr th:each="r : ${dias}"><td th:text="${r.label}"></td><td class="num" th:text="${#numbers.formatDecimal(r.balance,1,'POINT',2,'COMMA')}"></td></tr></tbody></table></div></details>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-h"><h2>Atalhos</h2></div>
+    <div class="shortcuts">
+      <a class="shortcut" th:if="${podeEscrever}" th:href="@{/app/{o}/importar(o=${org})}"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-upload"/></svg>Importar extrato</a>
+      <a class="shortcut" th:href="@{/app/{o}/conciliacao(o=${org})}"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-link"/></svg>Conciliar</a>
+      <a class="shortcut" th:href="@{/app/{o}/divergencias(o=${org})}"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-alert"/></svg>Divergências</a>
+      <a class="shortcut" th:if="${podeEscrever}" th:href="@{/app/{o}/lancamentos/novo(o=${org})}"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-plus"/></svg>Novo lançamento</a>
+      <a class="shortcut" th:href="@{/app/{o}/relatorios(o=${org})}"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-chart"/></svg>Relatórios</a>
+      <a class="shortcut" th:href="@{/app/{o}/auditoria(o=${org})}"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-shield"/></svg>Auditoria</a>
+    </div>
+  </div>
+</section>
+<section class="card flush mt" aria-labelledby="h-rec">
+  <div class="card-h pad"><h2 id="h-rec">Lançamentos recentes</h2><a th:href="@{/app/{o}/razao(o=${org})}">Ver razão completo</a></div>
+  <div th:if="${#lists.isEmpty(recentes)}" class="empty"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-book"/></svg><strong>Nenhum lançamento ainda</strong>Registre o primeiro lançamento para começar o razão.</div>
+  <div class="table-wrap" th:unless="${#lists.isEmpty(recentes)}" tabindex="0" role="region" aria-label="Lançamentos recentes"><table><caption class="sr">Lançamentos recentes</caption>
+    <thead><tr><th scope="col">Data</th><th scope="col">Descrição</th><th scope="col">Referência</th><th scope="col" class="num">Valor</th></tr></thead>
+    <tbody><tr th:each="e : ${recentes}"><td th:text="${e[1]}"></td><td class="wrap"><span th:text="${e[2]}"></span> <span class="tag neutral" th:if="${e[5]}">Estorno</span></td><td th:text="${e[3]}"></td><td class="num" th:text="${e[4]}"></td></tr></tbody></table></div>
+</section>
+</div>
+</body>
+</html>

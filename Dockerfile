@@ -14,16 +14,13 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends curl \
     && rm -rf /var/lib/apt/lists/*
 
-# Usuário sem privilégios (menor privilégio). O diretório ./data guarda o upload
-# de imagens de produtos e, no modo H2, o banco em arquivo; precisa ser gravável
-# e é montado como volume persistente em produção.
-# UID/GID fixos (10001) para o chown pré-deploy do volume — ver docs/deploy-imagem-nao-root.md.
+# Usuário sem privilégios (menor privilégio). O LedgerFlow não grava arquivos em disco:
+# extratos são processados em memória e o estado fica no PostgreSQL.
 RUN groupadd --system --gid 10001 app && useradd --system --uid 10001 --gid app --home-dir /app app \
-    && mkdir -p /app/data \
     && chown -R app:app /app
 USER app
 
-COPY --from=build --chown=app:app /app/target/pratoja-0.0.1-SNAPSHOT.jar app.jar
+COPY --from=build --chown=app:app /app/target/ledgerflow-0.1.0-SNAPSHOT.jar app.jar
 
 EXPOSE 8080
 

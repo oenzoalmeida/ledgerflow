@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org" th:replace="~{ledgerflow/layout :: page('Plano de contas', ~{::#pagina})}">
+<body>
+<div id="pagina">
+<div class="pagehead"><div><h1>Plano de contas</h1><p>Contas da organização e saldos acumulados no razão (débito positivo).</p></div><div class="actions"></div></div>
+<p class="note" th:if="${podeAdmin}">Só é possível inativar uma conta com saldo zero. Contas inativas mantêm o histórico e não aceitam novos lançamentos.</p>
+<div class="card flush mt">
+  <div th:if="${#lists.isEmpty(contas)}"><div class="empty"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-list"/></svg><strong>Nenhuma conta cadastrada</strong>Crie a primeira conta abaixo.</div></div>
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Plano de contas" th:unless="${#lists.isEmpty(contas)}">
+    <table><caption class="sr">Plano de contas</caption>
+      <thead><tr><th scope="col">Código</th><th scope="col">Conta</th><th scope="col">Tipo</th><th scope="col">Situação</th><th scope="col" class="num">Lançamentos</th><th scope="col" class="num">Saldo</th><th scope="col">Ações</th></tr></thead>
+      <tbody><tr th:each="c : ${contas}" th:classappend="${c[8]} ? '' : 'inactive'">
+        <td th:text="${c[1]}"></td><td th:text="${c[2]}"></td><td th:text="${c[3]}"></td>
+        <td><span class="tag ok" th:if="${c[8]}">Ativa</span><span class="tag off" th:unless="${c[8]}">Inativa</span> <span class="tag info" th:if="${c[4]}">Conta bancária</span></td>
+        <td class="num" th:text="${c[6]}"></td><td class="num" th:text="${c[5]}"></td>
+        <td class="actions-cell" th:if="${podeAdmin}"><a class="btn-sm" th:href="@{/app/{o}/relatorios/razao-conta(o=${org}, conta=${c[0]})}" th:attr="aria-label='Ver razão da conta ' + ${c[1]}">Razão</a>
+          <form th:action="@{/app/{o}/contas/{i}/situacao(o=${org}, i=${c[0]})}" method="post" th:if="${c[8] ? c[9] : true}"><input type="hidden" name="ativa" th:value="${!c[8]}"><button class="btn-sm" type="submit" th:text="${c[8] ? 'Inativar' : 'Reativar'}" th:attr="aria-label=(${c[8]} ? 'Inativar a conta ' : 'Reativar a conta ') + ${c[1]}">Inativar</button></form></td>
+        <td th:unless="${podeAdmin}"><a class="btn-sm" th:href="@{/app/{o}/relatorios/razao-conta(o=${org}, conta=${c[0]})}" th:attr="aria-label='Ver razão da conta ' + ${c[1]}">Razão</a></td></tr></tbody>
+    </table>
+  </div>
+</div>
+<section class="card pad mt" th:if="${podeAdmin}" aria-labelledby="h-nova">
+  <h2 id="h-nova">Nova conta</h2>
+  <form class="form wide" th:action="@{/app/{o}/contas(o=${org})}" method="post" data-loading>
+    <div class="field"><label for="c-cod">Código</label><input id="c-cod" name="codigo" type="text" maxlength="20" required pattern="[0-9A-Za-z.\-]+" aria-describedby="c-cod-h"><p class="hint" id="c-cod-h">Letras, números, ponto e hífen.</p></div>
+    <div class="field"><label for="c-nome">Nome</label><input id="c-nome" name="nome" type="text" maxlength="120" required></div>
+    <div class="field"><label for="c-tipo">Tipo</label><select id="c-tipo" name="tipo" required><option th:each="t : ${tipos}" th:value="${t[0]}" th:text="${t[1]}"></option></select></div>
+    <div class="field"><span class="label">Conciliação</span><label class="check"><input type="checkbox" name="bancaria" value="true"> Conta bancária (só tipo Ativo)</label></div>
+    <div class="field"><button class="btn" type="submit" data-loading-text="Salvando..."><span class="lbl">Criar conta</span></button></div>
+  </form>
+</section>
+</div>
+</body>
+</html>

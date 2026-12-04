@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Entrar · LedgerFlow</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="/css/ledgerflow.css">
+<script src="/js/app.js"></script>
+</head>
+<body>
+<a class="skip" href="#conteudo">Ir para o formulário</a>
+<div class="auth">
+  <section class="auth-art" aria-label="Apresentação do LedgerFlow">
+    <a class="brand" href="/login" aria-label="LedgerFlow"><img src="/img/symbol-dark.svg" alt="" width="40" height="40"><span>LedgerFlow</span></a>
+    <div>
+      <h2>Razão contábil e conciliação bancária em um só lugar.</h2>
+      <p>Registre lançamentos de partidas dobradas, importe extratos e concilie com critérios que você consegue explicar e auditar.</p>
+      <ul class="auth-points">
+        <li><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-shield"/></svg><span>Dados separados por organização e permissões por papel.</span></li>
+        <li><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-link"/></svg><span>Conciliação automática só quando não há ambiguidade.</span></li>
+        <li><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-book"/></svg><span>Trilha de auditoria que só cresce, sem edição de registros.</span></li>
+      </ul>
+    </div>
+    <svg class="auth-ledger" viewBox="0 0 64 64" aria-hidden="true"><rect x="12" y="10" width="10" height="28" rx="2" fill="#fff"/><rect x="42" y="26" width="10" height="28" rx="2" fill="#fff"/><path d="M22 22 C34 22 30 42 42 42" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>
+  </section>
+  <main class="auth-form" id="conteudo" tabindex="-1">
+    <div class="auth-card">
+      <div class="auth-mobile-brand"><img src="/img/symbol-light.svg" alt="" width="36" height="36"><span>LedgerFlow</span></div>
+      <h1>Entrar</h1>
+      <p class="lead">Acesse com o e-mail e a senha da sua conta.</p>
+      <p class="msg erro" role="alert" th:if="${param.erro}"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-alert"/></svg><span>E-mail ou senha incorretos. Confira os dados e tente de novo.</span></p>
+      <p class="msg aviso" role="alert" th:if="${param.limite}"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-alert"/></svg><span>Muitas tentativas seguidas. Aguarde alguns minutos antes de tentar de novo.</span></p>
+      <p class="msg ok" role="status" th:if="${param.senhaAlterada}"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-check"/></svg><span>Senha alterada. Todas as sessões abertas foram encerradas. Entre com a nova senha.</span></p>
+      <p class="msg aviso" role="status" th:if="${param.sessaoEncerrada}"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-alert"/></svg><span>Sua sessão foi encerrada porque a senha mudou ou a conta foi desativada. Entre novamente.</span></p>
+      <p class="msg ok" role="status" th:if="${param.saiu}"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-check"/></svg><span>Você saiu da sua conta.</span></p>
+      <form class="form" th:action="@{/login}" method="post" data-loading>
+        <div class="field"><label for="email">E-mail</label>
+          <input id="email" name="email" type="email" required autocomplete="username" autofocus th:aria-invalid="${erroLogin}"></div>
+        <div class="field"><label for="senha">Senha</label>
+          <div class="pwwrap"><input id="senha" name="senha" type="password" required autocomplete="current-password" th:aria-invalid="${erroLogin}">
+            <button type="button" data-pw="senha" aria-label="Mostrar senha" aria-pressed="false"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-eye"/></svg></button></div></div>
+        <button class="btn" type="submit" data-loading-text="Entrando..."><span class="lbl">Entrar</span></button>
+      </form>
+      <p class="muted">Esqueceu a senha? O LedgerFlow não envia e-mails. Peça a um administrador da sua organização (ou da plataforma) um link de redefinição de uso único.</p>
+      <p class="demo-note"><svg class="ico ico-sm" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-info"/></svg><span>Sistema de demonstração. Use apenas dados fictícios: nenhum dinheiro real é movimentado.</span></p>
+    </div>
+  </main>
+</div>
+</body>
+</html>

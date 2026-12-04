@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org" th:replace="~{ledgerflow/layout :: page('Configurações', ~{::#pagina})}">
+<body>
+<div id="pagina">
+<div class="pagehead"><div><h1>Configurações</h1><p>Dados da organização e parâmetros da conciliação.</p></div><div class="actions"></div></div>
+<section class="card pad" aria-labelledby="h-org"><h2 id="h-org">Organização</h2>
+  <form class="form" th:action="@{/app/{o}/configuracoes/organizacao(o=${org})}" method="post" data-loading>
+    <div class="field"><label for="nome">Nome</label><input id="nome" name="nome" type="text" maxlength="120" required th:value="${orgName}" th:readonly="${!podeAdmin}"></div>
+    <div class="actions"><button class="btn" type="submit" th:if="${podeAdmin}" data-loading-text="Salvando..."><span class="lbl">Salvar nome</span></button></div>
+  </form></section>
+<section class="card pad mt" aria-labelledby="h-rec"><h2 id="h-rec">Conciliação</h2>
+  <p class="muted">Valem para as próximas sugestões. A pontuação é uma heurística de similaridade, não uma probabilidade. Veja a explicação em <a th:href="@{/app/{o}/conciliacao(o=${org})}">Conciliação</a>.</p>
+  <form class="form wide" th:action="@{/app/{o}/configuracoes/conciliacao(o=${org})}" method="post" data-loading>
+    <div class="field"><label for="janela">Janela de datas (dias)</label><input id="janela" name="janela" type="number" min="0" max="30" required th:value="${janela}" th:readonly="${!podeAdmin}"><p class="hint" id="janela-h">De 0 a 30 dias de diferença entre banco e razão.</p></div>
+    <div class="field"><label for="limiar">Limiar para confirmação em lote</label><input id="limiar" name="limiar" type="text" inputmode="decimal" required th:value="${limiar}" th:readonly="${!podeAdmin}"><p class="hint" id="limiar-h">Entre 0,50 e 1,00.</p></div>
+    <div class="field"><label for="minimo">Pontuação mínima para sugerir</label><input id="minimo" name="minimo" type="text" inputmode="decimal" required th:value="${minimo}" th:readonly="${!podeAdmin}"><p class="hint" id="minimo-h">Não pode passar do limiar.</p></div>
+    <div class="field"><label for="margem">Vantagem sobre o 2º candidato</label><input id="margem" name="margem" type="text" inputmode="decimal" required th:value="${margem}" th:readonly="${!podeAdmin}"><p class="hint" id="margem-h">Entre 0 e 0,50.</p></div>
+    <div class="field" th:if="${podeAdmin}"><button class="btn" type="submit" data-loading-text="Salvando..."><span class="lbl">Salvar parâmetros</span></button></div>
+  </form>
+  <p class="muted" th:unless="${podeAdmin}">Somente o administrador da organização altera estes valores.</p></section>
+</div>
+</body>
+</html>

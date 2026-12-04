@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org" th:replace="~{ledgerflow/simple :: simple('Redefinir senha', ~{::#pagina})}">
+<body>
+<div id="pagina">
+<div class="pagehead"><div><h1>Redefinir senha</h1></div><div class="actions"><a class="btn-ghost" th:href="@{/login}">Ir para o login</a></div></div>
+<section class="card pad" th:if="${!valido}"><h2>Link inválido ou vencido</h2><p>O link já foi usado, venceu (30 minutos) ou foi substituído por outro. Peça um novo link a um administrador.</p></section>
+<section class="card pad" th:if="${valido}" aria-labelledby="h-r"><h2 id="h-r">Escolha a nova senha</h2>
+  <form class="form" th:action="@{/redefinir-senha}" method="post" data-loading>
+    <input type="hidden" name="token" th:value="${token}">
+    <div class="field"><label for="nova">Nova senha</label><input id="nova" name="nova" type="password" required minlength="12" autocomplete="new-password"><p class="hint">Mínimo de <span th:text="${minSenha}">12</span> caracteres.</p></div>
+    <div class="field"><label for="confirma">Repita a nova senha</label><input id="confirma" name="confirma" type="password" required minlength="12" autocomplete="new-password"></div>
+    <div class="field"><button class="btn" type="submit" data-loading-text="Salvando..."><span class="lbl">Salvar nova senha</span></button></div>
+  </form></section>
+</div>
+</body>
+</html>

@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org" th:replace="~{ledgerflow/layout :: page('Extrato bancário', ~{::#pagina})}">
+<body>
+<div id="pagina">
+<div class="pagehead"><div><h1>Extrato bancário</h1><p>Transações importadas e sua situação de conciliação.</p></div><div class="actions"><a class="btn" th:if="${podeEscrever}" th:href="@{/app/{o}/importar(o=${org})}"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-upload"/></svg>Importar extrato</a></div></div>
+<div class="card flush">
+  <form class="filters" method="get" th:action="@{/app/{o}/extrato(o=${org})}" role="search" aria-label="Filtrar extrato">
+    <div class="field grow"><label for="f-busca">Buscar</label><div class="searchbox"><svg class="ico ico-sm" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-search"/></svg><input id="f-busca" name="busca" type="search" maxlength="80" th:value="${busca}" placeholder="Descrição ou referência"></div></div>
+    <div class="field"><label for="f-de">De</label><input id="f-de" name="de" type="text" inputmode="numeric" placeholder="dd/mm/aaaa" maxlength="10" pattern="\d{2}/\d{2}/\d{4}" autocomplete="off" title="Data no formato dd/mm/aaaa" th:value="${de}"></div><div class="field"><label for="f-ate">Até</label><input id="f-ate" name="ate" type="text" inputmode="numeric" placeholder="dd/mm/aaaa" maxlength="10" pattern="\d{2}/\d{2}/\d{4}" autocomplete="off" title="Data no formato dd/mm/aaaa" th:value="${ate}"></div>
+    <div class="field"><label for="f-sit">Situação</label><select id="f-sit" name="situacao"><option value="">Todas</option><option value="conciliada" th:selected="${situacao == 'conciliada'}">Conciliadas</option><option value="pendente" th:selected="${situacao == 'pendente'}">Pendentes</option></select></div>
+    <div class="field"><label for="f-sen">Sentido</label><select id="f-sen" name="sentido"><option value="">Entradas e saídas</option><option value="entrada" th:selected="${sentido == 'entrada'}">Entradas</option><option value="saida" th:selected="${sentido == 'saida'}">Saídas</option></select></div>
+    <div class="field"><div class="actions"><button class="btn" type="submit">Filtrar</button><a class="btn-ghost" th:if="${filtrado}" th:href="@{/app/{o}/extrato(o=${org})}">Limpar</a></div></div>
+  </form>
+  <p class="muted pad" th:if="${total > 0}" role="status"><span th:text="${total}">0</span> transações<span th:if="${filtrado}"> com os filtros aplicados</span>.</p>
+  <div th:if="${total == 0}"><div class="empty"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-bank"/></svg><strong>Nenhuma transação encontrada</strong><span th:if="${filtrado}">Ajuste ou limpe os filtros.</span><span th:unless="${filtrado}">Importe um extrato CSV ou OFX para começar.</span></div></div>
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Transações do extrato" th:if="${total > 0}">
+    <table><caption class="sr">Transações do extrato bancário</caption>
+      <thead><tr><th scope="col">Data</th><th scope="col">Descrição</th><th scope="col">Referência</th><th scope="col" class="num">Valor</th><th scope="col">Situação</th></tr></thead>
+      <tbody><tr th:each="e : ${linhas}"><td th:text="${e[1]}"></td><td th:text="${e[2]}"></td><td th:text="${e[3]}"></td><td class="num" th:text="${e[4]}"></td>
+        <td><span class="tag ok" th:if="${e[5]}">Conciliada</span><span class="tag warn" th:unless="${e[5]}">Pendente</span></td></tr></tbody>
+    </table>
+  </div>
+  <nav class="pager" aria-label="Paginação" th:if="${pgs > 1}">
+      <span><span th:text="${total}">0</span> registros, página <span th:text="${pg}">1</span> de <span th:text="${pgs}">1</span></span>
+      <ul>
+        <li th:if="${pg > 1}"><a th:href="@{/app/{o}/extrato(o=${org}, pagina=${pg - 1}, busca=${busca}, de=${de}, ate=${ate}, situacao=${situacao}, sentido=${sentido})}" rel="prev" aria-label="Página anterior">Anterior</a></li>
+        <li th:each="n : ${paginas}"><a th:if="${n != pg and n > 0}" th:href="@{/app/{o}/extrato(o=${org}, pagina=${n}, busca=${busca}, de=${de}, ate=${ate}, situacao=${situacao}, sentido=${sentido})}" th:text="${n}" th:attr="aria-label='Página ' + ${n}">1</a><span class="cur" th:if="${n == pg}" aria-current="page" th:text="${n}">1</span><span class="gap" th:if="${n == 0}" aria-hidden="true">…</span></li>
+        <li th:if="${pg < pgs}"><a th:href="@{/app/{o}/extrato(o=${org}, pagina=${pg + 1}, busca=${busca}, de=${de}, ate=${ate}, situacao=${situacao}, sentido=${sentido})}" rel="next" aria-label="Próxima página">Próxima</a></li>
+      </ul>
+    </nav>
+</div>
+</div>
+</body>
+</html>

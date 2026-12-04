@@ -1,0 +1,9 @@
+{'rota': 'painel', 'concorrencia': 1, 'requisicoes': 1510, 'erros': 0, 'rps': 188.7, 'p50_ms': 4.1, 'p95_ms': 10.2, 'p99_ms': 22.4}
+{'rota': 'painel', 'concorrencia': 8, 'requisicoes': 3302, 'erros': 0, 'rps': 412.3, 'p50_ms': 14.0, 'p95_ms': 37.8, 'p99_ms': 60.3}
+{'rota': 'painel', 'concorrencia': 32, 'requisicoes': 1832, 'erros': 0, 'rps': 227.6, 'p50_ms': 54.1, 'p95_ms': 136.2, 'p99_ms': 188.5}
+{'rota': 'razao', 'concorrencia': 1, 'requisicoes': 3583, 'erros': 0, 'rps': 447.8, 'p50_ms': 2.0, 'p95_ms': 3.0, 'p99_ms': 6.0}
+{'rota': 'razao', 'concorrencia': 8, 'requisicoes': 7171, 'erros': 0, 'rps': 895.9, 'p50_ms': 5.9, 'p95_ms': 19.7, 'p99_ms': 34.5}
+{'rota': 'razao', 'concorrencia': 32, 'requisicoes': 3808, 'erros': 0, 'rps': 474.7, 'p50_ms': 23.3, 'p95_ms': 77.0, 'p99_ms': 122.0}
+{'rota': 'extrato', 'concorrencia': 1, 'requisicoes': 5699, 'erros': 0, 'rps': 712.3, 'p50_ms': 1.3, 'p95_ms': 1.5, 'p99_ms': 2.5}
+{'rota': 'extrato', 'concorrencia': 8, 'requisicoes': 11439, 'erros': 0, 'rps': 1429.2, 'p50_ms': 4.1, 'p95_ms': 10.5, 'p99_ms': 16.6}
+{'rota': 'extrato', 'concorrencia': 32, 'requisicoes': 5405, 'erros': 0, 'rps': 674.4, 'p50_ms': 16.3, 'p95_ms': 58.3, 'p99_ms': 95.6}

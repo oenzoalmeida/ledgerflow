@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org" th:replace="~{ledgerflow/layout :: page('DRE', ~{::#pagina})}">
+<body>
+<div id="pagina">
+<div class="pagehead"><div><h1>DRE demonstrativa</h1><p>Demonstração do resultado: receitas menos despesas no período, pelas datas dos lançamentos.</p></div><div class="actions"></div></div>
+<div th:replace="~{ledgerflow/report-nav :: abas(${aba})}"></div>
+<div th:replace="~{ledgerflow/report-nav :: aviso}"></div>
+<div class="card flush mt">
+  <form class="filters" method="get" th:action="@{/app/{o}/relatorios/dre(o=${org})}" aria-label="Período da DRE">
+    <div class="field"><label for="de">De</label><input id="de" name="de" type="text" inputmode="numeric" placeholder="dd/mm/aaaa" maxlength="10" pattern="\d{2}/\d{2}/\d{4}" autocomplete="off" title="Data no formato dd/mm/aaaa" th:value="${de}"></div>
+    <div class="field"><label for="ate">Até</label><input id="ate" name="ate" type="text" inputmode="numeric" placeholder="dd/mm/aaaa" maxlength="10" pattern="\d{2}/\d{2}/\d{4}" autocomplete="off" title="Data no formato dd/mm/aaaa" th:value="${ate}"></div>
+    <div class="field"><div class="actions"><button class="btn" type="submit">Atualizar</button><a class="btn-ghost" th:href="@{/app/{o}/relatorios/dre.csv(o=${org}, de=${de}, ate=${ate})}"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-download"/></svg>Exportar CSV</a></div></div>
+  </form>
+  <div class="card-h pad"><h2>Resultado</h2><span class="muted" th:text="${periodo}">período</span></div>
+  <div class="table-wrap" tabindex="0" role="region" aria-label="DRE">
+    <table class="statement"><caption class="sr">Demonstração do resultado do período</caption>
+      <thead><tr><th scope="col">Código</th><th scope="col">Conta</th><th scope="col" class="num">Valor</th></tr></thead>
+      <tbody>
+        <tr><th scope="rowgroup" colspan="3">Receitas</th></tr>
+        <tr th:if="${#lists.isEmpty(receitas)}"><td colspan="3" class="muted">Sem receitas no período</td></tr>
+        <tr th:each="l : ${receitas}"><td th:text="${l[0]}"></td><td th:text="${l[1]}"></td><td class="num" th:text="${l[2]}"></td></tr>
+        <tr class="total"><th scope="row" colspan="2">Total das receitas</th><td class="num" th:text="${totalReceita}"></td></tr>
+        <tr><th scope="rowgroup" colspan="3">Despesas</th></tr>
+        <tr th:if="${#lists.isEmpty(despesas)}"><td colspan="3" class="muted">Sem despesas no período</td></tr>
+        <tr th:each="l : ${despesas}"><td th:text="${l[0]}"></td><td th:text="${l[1]}"></td><td class="num" th:text="${l[2]}"></td></tr>
+        <tr class="total"><th scope="row" colspan="2">Total das despesas</th><td class="num" th:text="${totalDespesa}"></td></tr>
+        <tr class="total"><th scope="row" colspan="2" th:text="${lucro} ? 'Resultado do período (lucro)' : 'Resultado do período (prejuízo)'">Resultado</th><td class="num" th:text="${resultado}"></td></tr>
+      </tbody></table>
+  </div>
+</div>
+</div>
+</body>
+</html>

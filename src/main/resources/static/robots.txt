@@ -1,4 +1,4 @@
-# PratoJá — robots.txt
+# LedgerFlow — robots.txt
 # Páginas públicas de cardápio (/loja/{slug}) podem ser indexadas.
 # Painéis administrativos, autenticação e áreas privadas de clientes ficam fora dos buscadores.
 
