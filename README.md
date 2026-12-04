@@ -54,7 +54,7 @@ export LEDGERFLOW_DB_PASSWORD='...' LEDGERFLOW_DEMO=true LEDGERFLOW_DEMO_PASSWOR
 docker compose up --build
 ```
 
-`Dockerfile` e `docker-compose.yml` **não foram executados** no ambiente desta etapa (sem Docker). A imagem usa usuário sem privilégios e healthcheck em `/login`.
+`Dockerfile` e `docker-compose.yml` não são executados localmente (sem Docker no ambiente de desenvolvimento); o workflow `docker-smoke.yml` os valida em runner descartável do GitHub. A imagem usa usuário sem privilégios e healthcheck em `/login`.
 
 ### Benchmarks e teste de carga
 
