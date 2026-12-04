@@ -28,7 +28,7 @@ public class AdminController extends OrgController {
     @GetMapping("/app/{org}/equipe")
     public String equipe(@AuthenticationPrincipal AppUser u, @PathVariable long org, Model m) {
         ctx(u, org, Perm.ADMIN, m, "equipe");
-        m.addAttribute("membros", users.members(org).stream().map(x -> new Object[] { x.name(), x.email(), x.role().label() }).toList());
+        m.addAttribute("membros", users.members(org).stream().map(x -> new Object[] { x.name(), x.email(), x.role().label(), x.userId(), x.role().name(), x.userId() == u.id() }).toList());
         m.addAttribute("papeis", java.util.Arrays.stream(Role.values()).map(r -> new Object[] { r.name(), r.label() }).toList());
         return "ledgerflow/equipe";
     }
@@ -47,10 +47,39 @@ public class AdminController extends OrgController {
         return "redirect:/app/" + org + "/equipe";
     }
 
+    @PostMapping("/app/{org}/equipe/{uid}")
+    public String alterar(@AuthenticationPrincipal AppUser u, @PathVariable long org, @PathVariable long uid, @RequestParam String papel, RedirectAttributes ra) {
+        access.require(u, org, Perm.ADMIN);
+        try {
+            Role novo = Role.valueOf(papel);
+            Role atual = users.memberRole(uid, org).orElseThrow(() -> new IllegalArgumentException("a pessoa não faz parte desta organização"));
+            if (atual == Role.ORG_ADMIN && novo != Role.ORG_ADMIN && users.countAdmins(org) <= 1) throw new IllegalArgumentException("a organização precisa manter ao menos um administrador");
+            users.setMembership(uid, org, novo);
+            audit.record(org, u.email(), "EQUIPE_PAPEL", "membership", uid, Map.of("papel", novo.name()));
+            ra.addFlashAttribute("ok", "Papel atualizado.");
+        } catch (IllegalArgumentException e) { ra.addFlashAttribute("erro", "Não foi possível: " + e.getMessage()); }
+        return "redirect:/app/" + org + "/equipe";
+    }
+
+    @PostMapping("/app/{org}/equipe/{uid}/remover")
+    public String remover(@AuthenticationPrincipal AppUser u, @PathVariable long org, @PathVariable long uid, RedirectAttributes ra) {
+        access.require(u, org, Perm.ADMIN);
+        try {
+            Role atual = users.memberRole(uid, org).orElseThrow(() -> new IllegalArgumentException("a pessoa não faz parte desta organização"));
+            if (atual == Role.ORG_ADMIN && users.countAdmins(org) <= 1) throw new IllegalArgumentException("a organização precisa manter ao menos um administrador");
+            users.removeMembership(uid, org);
+            audit.record(org, u.email(), "EQUIPE_REMOVER", "membership", uid, Map.of());
+            ra.addFlashAttribute("ok", "Acesso removido.");
+        } catch (IllegalArgumentException e) { ra.addFlashAttribute("erro", "Não foi possível: " + e.getMessage()); }
+        return "redirect:/app/" + org + "/equipe";
+    }
+
     @GetMapping("/plataforma")
     public String plataforma(@AuthenticationPrincipal AppUser u, Model m) {
         m.addAttribute("usuario", u.name());
-        m.addAttribute("orgs", jdbc.sql("SELECT id, name FROM organizations ORDER BY name").query((rs, n) -> new Object[] { rs.getLong(1), rs.getString(2) }).list());
+        m.addAttribute("orgs", jdbc.sql("SELECT o.id, o.name, (SELECT count(*) FROM memberships m WHERE m.organization_id=o.id) FROM organizations o ORDER BY o.name").query((rs, n) -> new Object[] { rs.getLong(1), rs.getString(2), rs.getLong(3) }).list());
+        m.addAttribute("usuarios", jdbc.sql("SELECT u.email, u.name, u.platform_admin, (SELECT count(*) FROM memberships m WHERE m.user_id=u.id) FROM app_users u ORDER BY u.name").query((rs, n) -> new Object[] { rs.getString(1), rs.getString(2), rs.getBoolean(3), rs.getLong(4) }).list());
+        m.addAttribute("papeis", java.util.Arrays.stream(Role.values()).map(r -> new Object[] { r.name(), r.label() }).toList());
         return "ledgerflow/plataforma";
     }
 

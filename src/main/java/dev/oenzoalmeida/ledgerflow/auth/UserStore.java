@@ -50,4 +50,14 @@ public class UserStore implements UserDetailsService {
         jdbc.sql("INSERT INTO memberships(user_id, organization_id, role) VALUES (:u,:o,:r) ON CONFLICT (user_id, organization_id) DO UPDATE SET role=EXCLUDED.role")
                 .param("u", userId).param("o", orgId).param("r", role.name()).update();
     }
+
+    public long countAdmins(long orgId) {
+        return jdbc.sql("SELECT count(*) FROM memberships WHERE organization_id=:o AND role='ORG_ADMIN'").param("o", orgId).query(Long.class).single();
+    }
+
+    public boolean removeMembership(long userId, long orgId) {
+        return jdbc.sql("DELETE FROM memberships WHERE user_id=:u AND organization_id=:o").param("u", userId).param("o", orgId).update() == 1;
+    }
+
+    public java.util.Optional<Role> memberRole(long userId, long orgId) { return roleIn(userId, orgId); }
 }

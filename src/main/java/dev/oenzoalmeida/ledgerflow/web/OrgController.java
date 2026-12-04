@@ -22,6 +22,8 @@ abstract class OrgController {
         m.addAttribute("podeAdmin", r.allows(Perm.ADMIN));
         m.addAttribute("papel", r.label());
         m.addAttribute("usuario", u.name());
+        m.addAttribute("platformAdmin", u.platformAdmin());
+        m.addAttribute("multiOrg", read.membershipCount(u.id()) > 1);
         return r;
     }
 }

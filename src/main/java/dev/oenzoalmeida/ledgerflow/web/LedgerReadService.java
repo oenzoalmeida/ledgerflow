@@ -24,6 +24,13 @@ public class LedgerReadService {
         } catch (SQLException e) { throw new IllegalStateException(e); }
     }
 
+    public long membershipCount(long userId) {
+        try (Connection c = ds.getConnection(); PreparedStatement ps = c.prepareStatement("SELECT count(*) FROM memberships WHERE user_id=?")) {
+            ps.setLong(1, userId);
+            try (ResultSet rs = ps.executeQuery()) { rs.next(); return rs.getLong(1); }
+        } catch (SQLException e) { throw new IllegalStateException(e); }
+    }
+
     public List<AccountBalance> balances(long org) {
         String sql = "SELECT a.id, a.code, a.name, a.type, COALESCE(SUM(CASE l.side WHEN 'D' THEN l.amount ELSE -l.amount END),0) "
                 + "FROM accounts a LEFT JOIN journal_lines l ON l.organization_id=a.organization_id AND l.account_id=a.id "

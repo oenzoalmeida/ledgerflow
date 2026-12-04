@@ -13,7 +13,7 @@ public class HomeController {
     public HomeController(UserStore users) { this.users = users; }
 
     @GetMapping("/login")
-    public String login() { return "ledgerflow/login"; }
+    public String login(@org.springframework.web.bind.annotation.RequestParam(required = false) String erro, Model m) { m.addAttribute("erroLogin", erro != null ? "true" : "false"); return "ledgerflow/login"; }
 
     @GetMapping("/erro-acesso")
     public String denied() { return "ledgerflow/acesso-negado"; }

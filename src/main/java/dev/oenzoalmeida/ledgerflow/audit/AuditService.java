@@ -26,7 +26,7 @@ public class AuditService {
         return jdbc.sql("SELECT count(*) FROM audit_log WHERE organization_id=:o").param("o", org).query(Long.class).single();
     }
 
-    static String json(Map<String, String> m) {
+    public static String json(Map<String, String> m) {
         StringBuilder sb = new StringBuilder("{");
         boolean first = true;
         for (var e : m.entrySet()) {

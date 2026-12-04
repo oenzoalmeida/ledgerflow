@@ -5,6 +5,7 @@ import dev.oenzoalmeida.ledgerflow.auth.*;
 import dev.oenzoalmeida.ledgerflow.reporting.CsvSafe;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.http.*;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
@@ -15,7 +16,8 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/app/{org}")
 public class ReportController extends OrgController {
     private final AuditService audit;
-    public ReportController(OrgAccess access, LedgerReadService read, AuditService audit) { super(access, read); this.audit = audit; }
+    private final Queries q;
+    public ReportController(OrgAccess access, LedgerReadService read, AuditService audit, Queries q) { super(access, read); this.audit = audit; this.q = q; }
 
     private static LocalDate asOf(String s) {
         try { return s == null || s.isBlank() ? LocalDate.now() : LocalDate.parse(s); } catch (java.time.DateTimeException e) { return LocalDate.now(); }
@@ -42,13 +44,41 @@ public class ReportController extends OrgController {
                 .header("X-Content-Type-Options", "nosniff").body(sb.toString().getBytes(StandardCharsets.UTF_8));
     }
 
+    @GetMapping("/relatorios/razao-conta")
+    public String razaoConta(@AuthenticationPrincipal AppUser u, @PathVariable long org, @RequestParam(required = false) Long conta, @RequestParam(required = false) String de, @RequestParam(required = false) String ate, Model m) {
+        ctx(u, org, Perm.READ, m, "relatorios");
+        var contas = q.accounts(org);
+        m.addAttribute("contasOpc", contas.stream().map(a -> new Object[] { a.id(), a.code() + " " + a.name() }).toList());
+        m.addAttribute("conta", conta); m.addAttribute("de", de); m.addAttribute("ate", ate);
+        if (conta != null && contas.stream().anyMatch(a -> a.id() == conta)) {
+            var mov = q.ledgerOf(org, conta, LedgerController.date(de), LedgerController.date(ate));
+            m.addAttribute("mov", mov.stream().map(x -> new Object[] { String.format("%02d/%02d/%d", x.on().getDayOfMonth(), x.on().getMonthValue(), x.on().getYear()), x.description(), "D".equals(x.side()) ? Brl.format(x.amount()) : "", "C".equals(x.side()) ? Brl.format(x.amount()) : "", Brl.format(x.running()) }).toList());
+            m.addAttribute("limite", mov.size() >= 2000);
+        }
+        return "ledgerflow/razao-conta";
+    }
+
+    @GetMapping(value = "/relatorios/razao-conta.csv", produces = "text/csv")
+    public ResponseEntity<byte[]> razaoContaCsv(@AuthenticationPrincipal AppUser u, @PathVariable long org, @RequestParam long conta, @RequestParam(required = false) String de, @RequestParam(required = false) String ate) {
+        access.require(u, org, Perm.READ);
+        if (q.accounts(org).stream().noneMatch(a -> a.id() == conta)) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        StringBuilder sb = new StringBuilder("\uFEFF").append(CsvSafe.row("data", "descricao", "debito", "credito", "saldo_acumulado")).append("\r\n");
+        for (var x : q.ledgerOf(org, conta, LedgerController.date(de), LedgerController.date(ate)))
+            sb.append(CsvSafe.row(x.on().toString(), x.description(), "D".equals(x.side()) ? x.amount().toString() : "", "C".equals(x.side()) ? x.amount().toString() : "", x.running().toString())).append("\r\n");
+        audit.record(org, u.email(), "EXPORTAR", "relatorio", conta, java.util.Map.of("relatorio", "razao-conta"));
+        return ResponseEntity.ok().contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"razao-conta-" + conta + ".csv\"").header("X-Content-Type-Options", "nosniff").body(sb.toString().getBytes(StandardCharsets.UTF_8));
+    }
+
     @GetMapping("/auditoria")
-    public String auditoria(@AuthenticationPrincipal AppUser u, @PathVariable long org, @RequestParam(defaultValue = "1") int pagina, Model m) {
+    public String auditoria(@AuthenticationPrincipal AppUser u, @PathVariable long org, @RequestParam(defaultValue = "1") int pagina, @RequestParam(required = false) String ator,
+                            @RequestParam(required = false) String acao, @RequestParam(required = false) String de, @RequestParam(required = false) String ate, Model m) {
         ctx(u, org, Perm.READ, m, "auditoria");
-        int p = Math.max(1, pagina);
-        long total = audit.count(org);
-        m.addAttribute("eventos", audit.list(org, p, 25).stream().map(e -> new Object[] { e.at().toLocalDateTime().toString().replace('T', ' ').substring(0, 16), e.actor(), e.action(), e.entity() + (e.entityId() == null ? "" : " #" + e.entityId()), e.details() }).toList());
-        m.addAttribute("pg", p); m.addAttribute("pgs", (int) Math.max(1, (total + 24) / 25)); m.addAttribute("total", total);
+        var pg = q.audit(org, ator, acao, LedgerController.date(de), LedgerController.date(ate), pagina, 25);
+        m.addAttribute("eventos", pg.rows().stream().map(e -> new Object[] { e.at(), e.actor(), e.action(), e.entity(), e.details() }).toList());
+        m.addAttribute("pg", pg.page()); m.addAttribute("pgs", pg.pages()); m.addAttribute("total", pg.total()); m.addAttribute("paginas", Queries.pageWindow(pg.page(), pg.pages()));
+        m.addAttribute("ator", ator); m.addAttribute("acao", acao); m.addAttribute("de", de); m.addAttribute("ate", ate); m.addAttribute("acoes", q.auditActions(org));
+        m.addAttribute("filtrado", (ator != null && !ator.isBlank()) || (acao != null && !acao.isBlank()) || (de != null && !de.isBlank()) || (ate != null && !ate.isBlank()));
         return "ledgerflow/auditoria";
     }
 }

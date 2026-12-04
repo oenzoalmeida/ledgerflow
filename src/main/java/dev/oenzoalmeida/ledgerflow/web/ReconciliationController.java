@@ -15,7 +15,12 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @RequestMapping("/app/{org}")
 public class ReconciliationController extends OrgController {
     private final ReconciliationService rec;
-    public ReconciliationController(OrgAccess access, LedgerReadService read, ReconciliationService rec) { super(access, read); this.rec = rec; }
+    private final Queries q;
+    private final dev.oenzoalmeida.ledgerflow.jobs.JobService jobs;
+    private final dev.oenzoalmeida.ledgerflow.jobs.JobWorker worker;
+    public ReconciliationController(OrgAccess access, LedgerReadService read, ReconciliationService rec, Queries q, dev.oenzoalmeida.ledgerflow.jobs.JobService jobs, dev.oenzoalmeida.ledgerflow.jobs.JobWorker worker) {
+        super(access, read); this.rec = rec; this.q = q; this.jobs = jobs; this.worker = worker;
+    }
 
     private static Object[] item(Reconciler.Item i) {
         return new Object[] { i.id(), String.format("%02d/%02d/%d", i.date().getDayOfMonth(), i.date().getMonthValue(), i.date().getYear()), i.description(), i.ref(), Brl.format(i.amount()) };
@@ -25,11 +30,16 @@ public class ReconciliationController extends OrgController {
     }
 
     @GetMapping("/extrato")
-    public String extrato(@AuthenticationPrincipal AppUser u, @PathVariable long org, @RequestParam(defaultValue = "1") int pagina, Model m) {
+    public String extrato(@AuthenticationPrincipal AppUser u, @PathVariable long org, @RequestParam(defaultValue = "1") int pagina,
+                          @RequestParam(required = false) String busca, @RequestParam(required = false) String de, @RequestParam(required = false) String ate,
+                          @RequestParam(required = false) String situacao, @RequestParam(required = false) String sentido, Model m) {
         ctx(u, org, Perm.READ, m, "extrato");
-        var pg = read.bankTransactions(org, pagina, 20);
-        m.addAttribute("linhas", pg.rows().stream().map(b -> new Object[] { b.id(), String.format("%02d/%02d/%d", b.bookedOn().getDayOfMonth(), b.bookedOn().getMonthValue(), b.bookedOn().getYear()), b.description(), b.ref(), Brl.format(b.amount()), b.matched() }).toList());
+        var pg = q.bank(org, busca, LedgerController.date(de), LedgerController.date(ate), situacao, sentido, pagina, 20);
+        m.addAttribute("linhas", pg.rows().stream().map(b -> new Object[] { b.id(), String.format("%02d/%02d/%d", b.bookedOn().getDayOfMonth(), b.bookedOn().getMonthValue(), b.bookedOn().getYear()), b.description(), b.ref(), Brl.format(b.amount()), b.matched(), b.amount().isPositive() }).toList());
         m.addAttribute("pg", pg.page()); m.addAttribute("pgs", pg.pages()); m.addAttribute("total", pg.total());
+        m.addAttribute("paginas", Queries.pageWindow(pg.page(), pg.pages()));
+        m.addAttribute("busca", busca); m.addAttribute("de", de); m.addAttribute("ate", ate); m.addAttribute("situacao", situacao); m.addAttribute("sentido", sentido);
+        m.addAttribute("filtrado", (busca != null && !busca.isBlank()) || (de != null && !de.isBlank()) || (ate != null && !ate.isBlank()) || (situacao != null && !situacao.isBlank()) || (sentido != null && !sentido.isBlank()));
         return "ledgerflow/extrato";
     }
 
@@ -40,6 +50,10 @@ public class ReconciliationController extends OrgController {
         m.addAttribute("auto", sugg(ov.auto()));
         m.addAttribute("ambiguas", sugg(ov.ambiguous()));
         m.addAttribute("conciliadas", rec.matchedCount(org));
+        var c = rec.config(org);
+        m.addAttribute("janela", c.windowDays()); m.addAttribute("limiar", String.format(java.util.Locale.forLanguageTag("pt-BR"), "%.2f", c.autoThreshold()));
+        m.addAttribute("minimo", String.format(java.util.Locale.forLanguageTag("pt-BR"), "%.2f", c.minScore())); m.addAttribute("margem", String.format(java.util.Locale.forLanguageTag("pt-BR"), "%.2f", c.margin()));
+        m.addAttribute("chave", java.util.UUID.randomUUID().toString());
         return "ledgerflow/conciliacao";
     }
 
@@ -52,11 +66,15 @@ public class ReconciliationController extends OrgController {
         return "redirect:/app/" + org + "/conciliacao";
     }
 
+    /** Confirmacao em lote: vai para a fila persistente (pode envolver milhares de pares). */
     @PostMapping("/conciliacao/automatica")
-    public String automatica(@AuthenticationPrincipal AppUser u, @PathVariable long org, RedirectAttributes ra) {
+    public String automatica(@AuthenticationPrincipal AppUser u, @PathVariable long org, @RequestParam String chave, RedirectAttributes ra) {
         access.require(u, org, Perm.WRITE);
-        ra.addFlashAttribute("ok", rec.confirmAuto(org, u.email()) + " pares sem ambiguidade confirmados.");
-        return "redirect:/app/" + org + "/conciliacao";
+        if (chave.length() > 60) chave = chave.substring(0, 60);
+        var r = jobs.enqueue(org, dev.oenzoalmeida.ledgerflow.jobs.JobService.Kind.RECONCILE_AUTO, "auto-" + chave, u.email(), "{}", null, 3);
+        worker.kick();
+        ra.addFlashAttribute("ok", r.created() ? "Conciliação em lote enfileirada. Acompanhe em Processamentos." : "Este pedido já foi enviado. Veja o resultado em Processamentos.");
+        return "redirect:/app/" + org + "/processamentos";
     }
 
     @GetMapping("/divergencias")

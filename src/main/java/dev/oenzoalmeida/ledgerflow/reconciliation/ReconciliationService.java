@@ -37,6 +37,22 @@ public class ReconciliationService {
                 .param("o", org).query((rs, n) -> new Reconciler.Item(rs.getLong(1), Money.of(rs.getBigDecimal(2)), rs.getDate(3).toLocalDate(), rs.getString(4), rs.getString(5))).list();
     }
 
+    public Reconciler.Config config(long org) {
+        return jdbc.sql("SELECT window_days, auto_threshold, min_score, margin FROM reconciliation_settings WHERE organization_id=:o").param("o", org)
+                .query((rs, n) -> new Reconciler.Config(rs.getInt(1), Money.ZERO, rs.getDouble(2), rs.getDouble(3), rs.getDouble(4))).optional().orElse(Reconciler.Config.defaults());
+    }
+
+    public void saveConfig(long org, String actor, int windowDays, double autoThreshold, double minScore, double margin) {
+        if (windowDays < 0 || windowDays > 30) throw new IllegalArgumentException("janela de 0 a 30 dias");
+        if (autoThreshold < 0.5 || autoThreshold > 1) throw new IllegalArgumentException("limiar automático entre 0,50 e 1,00");
+        if (minScore < 0 || minScore > autoThreshold) throw new IllegalArgumentException("pontuação mínima entre 0 e o limiar automático");
+        if (margin < 0 || margin > 0.5) throw new IllegalArgumentException("margem entre 0 e 0,50");
+        jdbc.sql("INSERT INTO reconciliation_settings(organization_id, window_days, auto_threshold, min_score, margin) VALUES (:o,:w,:t,:m,:g) "
+                + "ON CONFLICT (organization_id) DO UPDATE SET window_days=EXCLUDED.window_days, auto_threshold=EXCLUDED.auto_threshold, min_score=EXCLUDED.min_score, margin=EXCLUDED.margin, updated_at=now()")
+                .param("o", org).param("w", windowDays).param("t", autoThreshold).param("m", minScore).param("g", margin).update();
+        audit.record(org, actor, "CONFIG_CONCILIACAO", "reconciliation_settings", org, Map.of("janela", String.valueOf(windowDays), "limiar", String.valueOf(autoThreshold), "minimo", String.valueOf(minScore), "margem", String.valueOf(margin)));
+    }
+
     public Overview overview(long org) {
         List<Reconciler.Item> bank = unmatchedBank(org), entries = unmatchedEntries(org);
         Map<Long, Reconciler.Item> bById = new HashMap<>(), eById = new HashMap<>();
@@ -46,7 +62,7 @@ public class ReconciliationService {
         for (boolean positive : new boolean[] { true, false }) {
             var bs = bank.stream().filter(b -> b.amount().isPositive() == positive).toList();
             var es = entries.stream().filter(e -> e.amount().isPositive() == positive).toList();
-            var r = Reconciler.run(bs, es, Reconciler.Config.defaults());
+            var r = Reconciler.run(bs, es, config(org));
             for (var p : r.auto()) { auto.add(new Suggestion(bById.get(p.bankId()), eById.get(p.entryId()), p.score())); bankUsed.add(p.bankId()); entryUsed.add(p.entryId()); }
             for (var list : r.ambiguous().values()) for (var p : list) amb.add(new Suggestion(bById.get(p.bankId()), eById.get(p.entryId()), p.score()));
         }

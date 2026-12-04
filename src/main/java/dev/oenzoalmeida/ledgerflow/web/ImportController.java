@@ -20,10 +20,12 @@ public class ImportController extends OrgController {
     record Pending(long org, String token, String fileName, byte[] bytes) {}
     private final ImportService imports;
     private final TransactionTemplate tx;
+    private final dev.oenzoalmeida.ledgerflow.jobs.JobService jobs;
+    private final dev.oenzoalmeida.ledgerflow.jobs.JobWorker worker;
 
-    public ImportController(OrgAccess access, LedgerReadService read, ImportService imports, TransactionTemplate tx) {
+    public ImportController(OrgAccess access, LedgerReadService read, ImportService imports, TransactionTemplate tx, dev.oenzoalmeida.ledgerflow.jobs.JobService jobs, dev.oenzoalmeida.ledgerflow.jobs.JobWorker worker) {
         super(access, read);
-        this.imports = imports; this.tx = tx;
+        this.imports = imports; this.tx = tx; this.jobs = jobs; this.worker = worker;
     }
 
     @GetMapping("/importar")
@@ -62,11 +64,15 @@ public class ImportController extends OrgController {
         }
         session.removeAttribute("pendingImport");
         try {
-            var out = imports.confirm(org, u.email(), p.fileName(), p.bytes(), tx);
-            ra.addFlashAttribute("ok", out.accepted() + " transações importadas, " + out.duplicates() + " duplicadas ignoradas, " + out.rejected() + " linhas rejeitadas.");
-        } catch (IllegalStateException | IllegalArgumentException e) {
-            ra.addFlashAttribute("erro", "Importação não realizada: " + e.getMessage());
+            // A importacao grava milhares de linhas: vai para a fila persistente. A chave por conteudo impede processar o mesmo arquivo duas vezes.
+            String key = "import-" + java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(p.bytes()));
+            String params = dev.oenzoalmeida.ledgerflow.audit.AuditService.json(java.util.Map.of("arquivo", p.fileName().length() > 80 ? p.fileName().substring(0, 80) : p.fileName()));
+            var q = jobs.enqueue(org, dev.oenzoalmeida.ledgerflow.jobs.JobService.Kind.IMPORT_STATEMENT, key, u.email(), params, p.bytes(), 3);
+            worker.kick();
+            ra.addFlashAttribute("ok", q.created() ? "Importação enfileirada. Acompanhe o andamento em Processamentos." : "Este arquivo já foi enviado para processamento. Veja o resultado em Processamentos.");
+            return "redirect:/app/" + org + "/processamentos";
+        } catch (java.security.NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
         }
-        return "redirect:/app/" + org + "/importar";
     }
 }
