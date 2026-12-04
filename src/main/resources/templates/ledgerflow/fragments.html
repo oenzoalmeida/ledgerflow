@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<body>
+<nav th:fragment="pager(p)" class="pager" aria-label="Paginação" th:if="${p.pages > 1}">
+  <span><span th:text="${p.first}">1</span> a <span th:text="${p.last}">15</span> de <span th:text="${p.total}">0</span>, página <span th:text="${p.page}">1</span> de <span th:text="${p.pages}">1</span></span>
+  <ul>
+    <li th:if="${p.page > 1}"><a th:href="${p.url(p.page - 1)}" rel="prev" aria-label="Página anterior">Anterior</a></li>
+    <li th:each="n : ${p.window}"><a th:if="${n != p.page and n > 0}" th:href="${p.url(n)}" th:text="${n}" th:attr="aria-label='Página ' + ${n}">1</a><span class="cur" th:if="${n == p.page}" aria-current="page" th:text="${n}">1</span><span class="gap" th:if="${n == 0}" aria-hidden="true">…</span></li>
+    <li th:if="${p.page < p.pages}"><a th:href="${p.url(p.page + 1)}" rel="next" aria-label="Próxima página">Próxima</a></li>
+  </ul>
+</nav>
+<section th:fragment="pendencias(c)" class="grid kpis" aria-label="Situação das pendências">
+  <div class="kpi warn"><span class="k">Pendentes</span><span class="v" th:text="${#numbers.formatInteger(c.bankPending,1,'POINT')}">0</span><span class="d">Transações do extrato sem par no razão</span></div>
+  <div class="kpi info"><span class="k">Com sugestão</span><span class="v" th:text="${c.withSuggestion != null ? #numbers.formatInteger(c.withSuggestion,1,'POINT') : 'Indisponível'}">0</span><span class="d">Têm ao menos um par sugerido</span></div>
+  <div class="kpi"><span class="k">Em revisão manual</span><span class="v" th:text="${c.manualReview != null ? #numbers.formatInteger(c.manualReview,1,'POINT') : 'Indisponível'}">0</span><span class="d">Mais de um candidato ou pontuação baixa</span></div>
+  <div class="kpi bad"><span class="k">Divergentes</span><span class="v" th:text="${c.divergent != null ? #numbers.formatInteger(c.divergent,1,'POINT') : 'Indisponível'}">0</span><span class="d">Sem par e sem sugestão</span></div>
+</section>
+<p th:fragment="indisponivel(c, limite)" class="note" role="status" th:unless="${c.available}">Detalhamento indisponível: há mais de <strong th:text="${#numbers.formatInteger(limite,1,'POINT')}">20.000</strong> pendências, volume acima do que a tela calcula na hora. O total de pendentes acima é exato. Os campos marcados como indisponíveis não são zero. Use a confirmação em lote ou reduza as pendências para ver o detalhe.</p>
+</body>
+</html>

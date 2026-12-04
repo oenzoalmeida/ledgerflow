@@ -10,7 +10,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 public class Queries {
     public record EntryRow(long id, LocalDate postedOn, String description, String ref, Money total, boolean reversal, boolean reversed) {}
     public record BankRow(long id, LocalDate bookedOn, String description, String ref, Money amount, boolean matched) {}
-    public record AccountRow(long id, String code, String name, String type, boolean bank, Money balance, long lines) {}
+    public record AccountRow(long id, String code, String name, String type, boolean bank, Money balance, long lines, boolean active) {}
     public record Paged<T>(List<T> rows, int page, int size, long total) {
         public int pages() { return (int) Math.max(1, (total + size - 1) / size); }
     }
@@ -61,10 +61,10 @@ public class Queries {
     }
 
     public List<AccountRow> accounts(long org) {
-        return jdbc.sql("SELECT a.id, a.code, a.name, a.type, a.bank_account, COALESCE(SUM(CASE l.side WHEN 'D' THEN l.amount ELSE -l.amount END),0), count(l.id) "
+        return jdbc.sql("SELECT a.id, a.code, a.name, a.type, a.bank_account, COALESCE(SUM(CASE l.side WHEN 'D' THEN l.amount ELSE -l.amount END),0), count(l.id), a.active "
                 + "FROM accounts a LEFT JOIN journal_lines l ON l.organization_id=a.organization_id AND l.account_id=a.id WHERE a.organization_id=:o "
-                + "GROUP BY a.id, a.code, a.name, a.type, a.bank_account ORDER BY a.code").param("o", org)
-                .query((rs, n) -> new AccountRow(rs.getLong(1), rs.getString(2), rs.getString(3), rs.getString(4), rs.getBoolean(5), Money.of(rs.getBigDecimal(6)), rs.getLong(7))).list();
+                + "GROUP BY a.id, a.code, a.name, a.type, a.bank_account, a.active ORDER BY a.active DESC, a.code").param("o", org)
+                .query((rs, n) -> new AccountRow(rs.getLong(1), rs.getString(2), rs.getString(3), rs.getString(4), rs.getBoolean(5), Money.of(rs.getBigDecimal(6)), rs.getLong(7), rs.getBoolean(8))).list();
     }
 
     public record AuditRow(String at, String actor, String action, String entity, String details) {}
@@ -81,7 +81,7 @@ public class Queries {
         long total = bind(jdbc.sql("SELECT count(*) FROM audit_log" + w), params).query(Long.class).single();
         var rows = bind(jdbc.sql("SELECT at, actor, action, entity, entity_id, details::text FROM audit_log" + w + " ORDER BY at DESC, id DESC LIMIT :lim OFFSET :off"), params)
                 .param("lim", s).param("off", (p - 1) * s)
-                .query((rs, n) -> new AuditRow(rs.getObject(1, java.time.OffsetDateTime.class).atZoneSameInstant(java.time.ZoneId.of("America/Sao_Paulo")).toLocalDateTime().toString().replace('T', ' ').substring(0, 16),
+                .query((rs, n) -> new AuditRow(Fmt.dateTime(rs.getObject(1, java.time.OffsetDateTime.class)),
                         rs.getString(2), rs.getString(3), rs.getString(4) + (rs.getObject(5) == null ? "" : " #" + rs.getLong(5)), rs.getString(6))).list();
         return new Paged<>(rows, p, s, total);
     }
@@ -117,6 +117,21 @@ public class Queries {
 
     public boolean updateAccount(long org, long id, String name, boolean bank) {
         return jdbc.sql("UPDATE accounts SET name=:n, bank_account=:b WHERE organization_id=:o AND id=:id").param("n", name).param("b", bank).param("o", org).param("id", id).update() == 1;
+    }
+
+    /**
+     * Inativa ou reativa uma conta sem apagar nada. Para inativar, o saldo precisa estar zerado (senao ficaria saldo
+     * "preso" em conta que nao aceita mais lancamentos). Retorna null se deu certo, ou a mensagem do motivo.
+     */
+    public String setAccountActive(long org, long id, boolean active) {
+        var row = jdbc.sql("SELECT active, COALESCE((SELECT SUM(CASE l.side WHEN 'D' THEN l.amount ELSE -l.amount END) FROM journal_lines l WHERE l.organization_id=a.organization_id AND l.account_id=a.id),0) "
+                + "FROM accounts a WHERE a.organization_id=:o AND a.id=:id FOR UPDATE").param("o", org).param("id", id)
+                .query((rs, n) -> new Object[] { rs.getBoolean(1), rs.getBigDecimal(2) }).optional();
+        if (row.isEmpty()) return "NOT_FOUND";
+        if ((Boolean) row.get()[0] == active) return active ? "A conta já está ativa." : "A conta já está inativa.";
+        if (!active && ((java.math.BigDecimal) row.get()[1]).signum() != 0) return "Só é possível inativar contas com saldo zero. Zere o saldo com um lançamento e tente de novo.";
+        jdbc.sql("UPDATE accounts SET active=:a, inactivated_at = CASE WHEN :a THEN NULL ELSE now() END WHERE organization_id=:o AND id=:id").param("a", active).param("o", org).param("id", id).update();
+        return null;
     }
 
     private static JdbcClient.StatementSpec bind(JdbcClient.StatementSpec spec, java.util.Map<String, Object> params) {

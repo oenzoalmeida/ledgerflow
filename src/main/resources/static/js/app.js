@@ -7,6 +7,8 @@
     var toggle = document.getElementById('nav-toggle');
     var side = document.getElementById('sidebar');
     var scrim = document.getElementById('scrim');
+    var closeBtn = document.getElementById('nav-close');
+    if (closeBtn) closeBtn.addEventListener('click', function () { setOpen(false); });
     var mq = window.matchMedia('(max-width: 899px)');
     function setOpen(open) {
       body.classList.toggle('nav-open', open);
@@ -46,6 +48,27 @@
         var b = f.querySelector('button[type=submit]');
         if (b && !b.disabled) { b.setAttribute('aria-busy', 'true'); b.classList.add('loading'); var t = b.getAttribute('data-loading-text'); if (t) b.querySelector('.lbl').textContent = t; setTimeout(function () { b.disabled = true; }, 0); }
       });
+    });
+    // lancamento com varias partidas: totais ao vivo, linhas extras sob demanda
+    document.querySelectorAll('form[data-lanc]').forEach(function (f) {
+      var rows = [].slice.call(f.querySelectorAll('[data-row]')), add = f.querySelector('[data-add-row]');
+      var sd = f.querySelector('[data-sum-d]'), sc = f.querySelector('[data-sum-c]'), bal = f.querySelector('[data-balance]');
+      function num(t) { t = (t || '').replace(/[^0-9,.-]/g, ''); if (t.indexOf(',') >= 0) t = t.replace(/\./g, '').replace(',', '.'); var v = parseFloat(t); return isNaN(v) ? 0 : Math.round(v * 100); }
+      function brl(c) { return 'R$\u00a0' + (c / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+      function used(r) { return r.querySelector('select[name=conta]').value !== '' || r.querySelector('input[name=valor]').value.trim() !== ''; }
+      function sum() {
+        var d = 0, c = 0;
+        rows.forEach(function (r) { var v = num(r.querySelector('input[name=valor]').value); if (r.querySelector('select[name=lado]').value === 'C') c += v; else d += v; });
+        sd.textContent = brl(d); sc.textContent = brl(c);
+        if (d === 0 && c === 0) bal.textContent = '';
+        else if (d === c) { bal.textContent = 'Débitos e créditos estão iguais.'; bal.className = 'balance ok'; }
+        else { bal.textContent = 'Diferença de ' + brl(Math.abs(d - c)) + ': ajuste os valores para igualar débitos e créditos.'; bal.className = 'balance bad'; }
+      }
+      function visible() { var n = 2; rows.forEach(function (r, i) { if (used(r)) n = Math.max(n, i + 1); }); return n; }
+      var shown = visible();
+      function render() { rows.forEach(function (r, i) { r.hidden = i >= shown; }); if (add) add.hidden = shown >= rows.length; }
+      if (add) { render(); add.addEventListener('click', function () { shown = Math.min(rows.length, shown + 1); render(); var r = rows[shown - 1]; if (r) r.querySelector('select').focus(); }); }
+      f.addEventListener('input', sum); f.addEventListener('change', sum); sum();
     });
     // mostrar/ocultar senha
     document.querySelectorAll('[data-pw]').forEach(function (btn) {

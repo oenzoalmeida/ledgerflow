@@ -50,17 +50,24 @@ public class LedgerController extends OrgController {
         var days = dash.balanceSeries(org, 30);
         m.addAttribute("dias", days);
         m.addAttribute("linha", days.isEmpty() ? null : Charts.line(days.stream().map(DashboardService.DayRow::label).toList(), days.stream().map(DashboardService.DayRow::balance).toList()));
-        long semPar = k.divergences() == null ? 0 : k.divergences();
-        long autoN = k.autoSuggestions() == null ? 0 : k.autoSuggestions(), ambN = k.ambiguous() == null ? 0 : k.ambiguous();
+        var c = k.counts();
         long total = Math.max(1, k.bankTx());
-        long[] counts = { k.matched(), autoN, ambN, semPar };
-        String[] names = { "Conciliadas", "Sugestão sem ambiguidade", "Para revisão manual", "Sem par (divergência)" };
-        String[] css = { "c-green", "c-blue", "c-amber", "c-red" };
         List<Object[]> estados = new java.util.ArrayList<>();
-        double x = 0;
-        for (int i = 0; i < 4; i++) { double w = 100.0 * counts[i] / total; estados.add(new Object[] { names[i], counts[i], css[i], Math.round(w * 10) / 10.0, Math.round(x * 10) / 10.0 }); x += w; }
+        if (c.available()) {
+            long[] counts = { c.matched(), c.autoReady(), c.manualReview(), c.divergent() };
+            String[] names = { "Conciliadas", "Prontas para confirmar", "Em revisão manual", "Divergentes (sem par)" };
+            String[] css = { "c-green", "c-blue", "c-amber", "c-red" };
+            double x = 0;
+            for (int i = 0; i < 4; i++) { double w = 100.0 * counts[i] / total; estados.add(new Object[] { names[i], counts[i], css[i], Math.round(w * 10) / 10.0, Math.round(x * 10) / 10.0 }); x += w; }
+        } else {
+            double w = 100.0 * c.matched() / total;
+            estados.add(new Object[] { "Conciliadas", c.matched(), "c-green", Math.round(w * 10) / 10.0, 0.0 });
+            estados.add(new Object[] { "Pendentes (detalhe indisponível)", c.bankPending(), "c-amber", Math.round((100 - w) * 10) / 10.0, Math.round(w * 10) / 10.0 });
+        }
+        m.addAttribute("c", c);
         m.addAttribute("estados", estados);
-        m.addAttribute("estadosOk", k.divergences() != null);
+        m.addAttribute("estadosOk", c.available());
+        m.addAttribute("limiteCalculo", dev.oenzoalmeida.ledgerflow.reconciliation.ReconciliationService.OVERVIEW_CAP);
         var page = read.entries(org, 1, 6);
         m.addAttribute("recentes", page.rows().stream().map(LedgerController::row).toList());
         m.addAttribute("contas", read.balances(org).stream().filter(b -> "ASSET".equals(b.type())).limit(6).map(b -> new Object[] { b.code(), b.name(), Brl.format(b.balance()) }).toList());
@@ -89,7 +96,7 @@ public class LedgerController extends OrgController {
     @GetMapping("/contas")
     public String contas(@AuthenticationPrincipal AppUser u, @PathVariable long org, Model m) {
         ctx(u, org, Perm.READ, m, "contas");
-        m.addAttribute("contas", q.accounts(org).stream().map(a -> new Object[] { a.id(), a.code(), a.name(), tipo(a.type()), a.bank(), Brl.format(a.balance()), a.lines(), a.type() }).toList());
+        m.addAttribute("contas", q.accounts(org).stream().map(a -> new Object[] { a.id(), a.code(), a.name(), tipo(a.type()), a.bank(), Brl.format(a.balance()), a.lines(), a.type(), a.active(), a.balance().value().signum() == 0 }).toList());
         m.addAttribute("tipos", Queries.TYPES.stream().sorted().map(t -> new Object[] { t, tipo(t) }).toList());
         return "ledgerflow/contas";
     }
@@ -124,31 +131,81 @@ public class LedgerController extends OrgController {
         return "redirect:/app/" + org + "/contas";
     }
 
+    static final int FORM_ROWS = 10;
+
+    private void formModel(long org, Model m, String chave, String data, String descricao, List<String[]> rows) {
+        m.addAttribute("contas", q.accounts(org).stream().filter(Queries.AccountRow::active).map(b -> new Object[] { b.id(), b.code() + " " + b.name() }).toList());
+        m.addAttribute("chave", chave);
+        m.addAttribute("hoje", data);
+        m.addAttribute("descricao", descricao);
+        m.addAttribute("linhasForm", rows);
+        m.addAttribute("maxLinhas", LedgerService.MAX_LINES);
+    }
+
+    @PostMapping("/contas/{id}/situacao")
+    public String situacaoConta(@AuthenticationPrincipal AppUser u, @PathVariable long org, @PathVariable long id, @RequestParam boolean ativa, RedirectAttributes ra) {
+        access.require(u, org, Perm.ADMIN);
+        String r = q.setAccountActive(org, id, ativa);
+        if ("NOT_FOUND".equals(r)) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        if (r != null) ra.addFlashAttribute("erro", r);
+        else { audit.record(org, u.email(), ativa ? "REATIVAR_CONTA" : "INATIVAR_CONTA", "account", id, Map.of()); ra.addFlashAttribute("ok", ativa ? "Conta reativada." : "Conta inativada. O histórico foi preservado e ela não aceita novos lançamentos."); }
+        return "redirect:/app/" + org + "/contas";
+    }
+
     @GetMapping("/lancamentos/novo")
     public String novo(@AuthenticationPrincipal AppUser u, @PathVariable long org, Model m) {
         ctx(u, org, Perm.WRITE, m, "razao");
-        m.addAttribute("contas", read.balances(org).stream().map(b -> new Object[] { b.id(), b.code() + " " + b.name() }).toList());
-        m.addAttribute("chave", java.util.UUID.randomUUID().toString());
-        m.addAttribute("hoje", LocalDate.now().toString());
+        List<String[]> rows = new java.util.ArrayList<>();
+        for (int i = 0; i < FORM_ROWS; i++) rows.add(new String[] { "", i == 0 ? "D" : i == 1 ? "C" : "D", "" });
+        formModel(org, m, java.util.UUID.randomUUID().toString(), LocalDate.now(Fmt.ZONE).toString(), "", rows);
         return "ledgerflow/lancamento-form";
     }
 
+    /**
+     * Lancamento com duas ou mais partidas. Cada linha tem conta, lado (debito/credito) e valor. Linhas totalmente em branco
+     * sao ignoradas; linha pela metade e erro. Soma de debitos precisa ser igual a de creditos (validada aqui e no banco).
+     */
     @PostMapping("/lancamentos")
     public String criar(@AuthenticationPrincipal AppUser u, @PathVariable long org, @RequestParam String chave, @RequestParam String data,
-                        @RequestParam String descricao, @RequestParam long debito, @RequestParam long credito, @RequestParam String valor, RedirectAttributes ra) {
-        access.require(u, org, Perm.WRITE);
+                        @RequestParam String descricao, @RequestParam(required = false) List<String> conta, @RequestParam(required = false) List<String> lado,
+                        @RequestParam(required = false) List<String> valor, @RequestParam(required = false) Long debito, @RequestParam(required = false) Long credito,
+                        @RequestParam(name = "valor1", required = false) String valorSimples, RedirectAttributes ra, Model m) {
+        Role papel = access.require(u, org, Perm.WRITE);
+        List<String[]> echo = new java.util.ArrayList<>();
         try {
-            if (debito == credito) throw new LedgerException(LedgerException.Kind.INVALID, "conta de debito e de credito devem ser diferentes");
-            Money amt = StatementParser.parseMoney(valor);
-            if (!amt.isPositive()) throw new LedgerException(LedgerException.Kind.INVALID, "valor deve ser positivo");
+            // compatibilidade com o formulario simples (um debito, um credito, um valor)
+            if (conta == null && debito != null && credito != null) {
+                conta = List.of(String.valueOf(debito), String.valueOf(credito)); lado = List.of("D", "C");
+                String v = valorSimples != null ? valorSimples : (valor != null && !valor.isEmpty() ? valor.get(0) : "");
+                valor = List.of(v, v);
+            }
+            if (conta == null || lado == null || valor == null || conta.size() != lado.size() || conta.size() != valor.size()) throw new LedgerException(LedgerException.Kind.INVALID, "formulario incompleto");
+            List<Line> lines = new java.util.ArrayList<>();
+            for (int i = 0; i < conta.size(); i++) {
+                echo.add(new String[] { conta.get(i), lado.get(i), valor.get(i) });
+                boolean emptyRow = (conta.get(i) == null || conta.get(i).isBlank()) && (valor.get(i) == null || valor.get(i).isBlank());
+                if (emptyRow) continue;
+                if (conta.get(i) == null || conta.get(i).isBlank() || valor.get(i) == null || valor.get(i).isBlank()) throw new LedgerException(LedgerException.Kind.INVALID, "a linha " + (i + 1) + " está incompleta: informe conta e valor");
+                Side sd = "C".equals(lado.get(i)) ? Side.C : "D".equals(lado.get(i)) ? Side.D : null;
+                if (sd == null) throw new LedgerException(LedgerException.Kind.INVALID, "a linha " + (i + 1) + " precisa ser débito ou crédito");
+                Money amt = StatementParser.parseMoney(valor.get(i));
+                if (!amt.isPositive()) throw new LedgerException(LedgerException.Kind.INVALID, "o valor da linha " + (i + 1) + " deve ser positivo");
+                lines.add(new Line(Long.parseLong(conta.get(i).trim()), sd, amt));
+            }
             String desc = descricao.trim();
-            if (desc.isEmpty() || desc.length() > 255) throw new LedgerException(LedgerException.Kind.INVALID, "descricao de 1 a 255 caracteres");
-            var posted = ledger.post(org, "web-" + chave, LocalDate.parse(data), desc, null, List.of(new Line(debito, Side.D, amt), new Line(credito, Side.C, amt)));
-            if (!posted.replayed()) audit.record(org, u.email(), "LANCAR", "journal_entry", posted.entryId(), Map.of("valor", amt.toString()));
-            ra.addFlashAttribute("ok", posted.replayed() ? "Lançamento já registrado (envio repetido ignorado)." : "Lançamento registrado.");
+            if (desc.isEmpty() || desc.length() > 255) throw new LedgerException(LedgerException.Kind.INVALID, "a descrição precisa ter de 1 a 255 caracteres");
+            Money deb = lines.stream().filter(l -> l.side() == Side.D).map(Line::amount).reduce(Money.ZERO, Money::plus);
+            Money cre = lines.stream().filter(l -> l.side() == Side.C).map(Line::amount).reduce(Money.ZERO, Money::plus);
+            if (deb.compareTo(cre) != 0) throw new LedgerException(LedgerException.Kind.UNBALANCED, "débitos (" + Brl.format(deb) + ") e créditos (" + Brl.format(cre) + ") precisam ser iguais");
+            var posted = ledger.post(org, "web-" + chave, LocalDate.parse(data), desc, null, lines);
+            if (!posted.replayed()) audit.record(org, u.email(), "LANCAR", "journal_entry", posted.entryId(), Map.of("valor", deb.toString(), "linhas", String.valueOf(lines.size())));
+            ra.addFlashAttribute("ok", posted.replayed() ? "Lançamento já registrado (envio repetido ignorado)." : "Lançamento registrado com " + lines.size() + " linhas.");
         } catch (LedgerException | IllegalArgumentException | java.time.DateTimeException e) {
-            ra.addFlashAttribute("erro", "Não foi possível lançar: " + e.getMessage());
-            return "redirect:/app/" + org + "/lancamentos/novo";
+            ctx(u, org, Perm.WRITE, m, "razao");
+            while (echo.size() < FORM_ROWS) echo.add(new String[] { "", "D", "" });
+            m.addAttribute("erro", "Não foi possível lançar: " + (e instanceof NumberFormatException ? "conta inválida" : e.getMessage()));
+            formModel(org, m, chave, data, descricao, echo);
+            return "ledgerflow/lancamento-form";
         }
         return "redirect:/app/" + org + "/razao";
     }

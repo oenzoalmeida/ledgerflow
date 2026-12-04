@@ -2,39 +2,43 @@
 <html lang="pt-BR" xmlns:th="http://www.thymeleaf.org" th:replace="~{ledgerflow/layout :: page('Conciliação', ~{::#pagina})}">
 <body>
 <div id="pagina">
-<div class="pagehead"><div><h1>Conciliação</h1><p>Pares entre o extrato bancário e o razão. Casos ambíguos nunca são confirmados sozinhos.</p></div><div class="actions"><form th:if="${podeEscrever and !#lists.isEmpty(auto)}" th:action="@{/app/{o}/conciliacao/automatica(o=${org})}" method="post" data-loading><input type="hidden" name="chave" th:value="${chave}"><button class="btn" type="submit" data-loading-text="Enviando..."><span class="lbl"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-link"/></svg>Confirmar sem ambiguidade (lote)</span></button></form></div></div>
-<p class="muted"><strong th:text="${conciliadas}">0</strong> pares já conciliados.</p>
+<div class="pagehead"><div><h1>Conciliação</h1><p>Pares entre o extrato bancário e o razão. Casos ambíguos nunca são confirmados sozinhos.</p></div><div class="actions"><form th:if="${podeEscrever and c.available and !#lists.isEmpty(auto.rows)}" th:action="@{/app/{o}/conciliacao/automatica(o=${org})}" method="post" data-loading><input type="hidden" name="chave" th:value="${chave}"><button class="btn" type="submit" data-loading-text="Enviando..."><span class="lbl"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-link"/></svg>Confirmar sem ambiguidade (lote)</span></button></form></div></div>
+<p class="muted"><strong th:text="${#numbers.formatInteger(conciliadas,1,'POINT')}">0</strong> pares já conciliados.</p>
+<div th:replace="~{ledgerflow/fragments :: pendencias(${c})}"></div>
+<div th:replace="~{ledgerflow/fragments :: indisponivel(${c}, ${limiteCalculo})}"></div>
 <details class="note"><summary>Como as sugestões são calculadas</summary>
   <p>O valor precisa ser exatamente igual e o sinal igual (entrada com entrada, saída com saída). Dentro da janela de <strong th:text="${janela}">3</strong> dias, a <strong>pontuação de similaridade</strong> combina: 50% referência igual, 30% proximidade de datas e 20% semelhança da descrição.</p>
-  <p>Sugestão sem ambiguidade: pontuação de pelo menos <strong th:text="${limiar}">0,90</strong> e vantagem de pelo menos <strong th:text="${margem}">0,05</strong> sobre a segunda melhor opção. Abaixo de <strong th:text="${minimo}">0,50</strong> o par nem é sugerido.</p>
+  <p>Pronta para confirmar (sem ambiguidade): pontuação de pelo menos <strong th:text="${limiar}">0,90</strong> e vantagem de pelo menos <strong th:text="${margem}">0,05</strong> sobre a segunda melhor opção. Abaixo de <strong th:text="${minimo}">0,50</strong> o par nem é sugerido.</p>
   <p><strong>A pontuação é uma heurística, não uma probabilidade de acerto.</strong> Ela ordena candidatos; a decisão final de casos ambíguos é sua. Os parâmetros ficam em <a th:href="@{/app/{o}/configuracoes(o=${org})}">Configurações</a>.</p></details>
 <section class="card flush mt" aria-labelledby="h-auto">
-  <div class="card-h pad"><h2 id="h-auto">Sugestões sem ambiguidade</h2><span class="muted">Seguras para confirmar em lote</span></div>
-  <div th:if="${#lists.isEmpty(auto)}"><div class="empty"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-check"/></svg><strong>Nada nesta lista</strong>Não há pares neste grupo agora.</div></div>
-  <div class="table-wrap" tabindex="0" role="region" aria-label="Sugestões sem ambiguidade" th:unless="${#lists.isEmpty(auto)}">
+  <div class="card-h pad"><h2 id="h-auto">Prontas para confirmar</h2><span class="muted">Seguras para confirmar em lote</span></div>
+  <div th:if="${#lists.isEmpty(auto.rows)}"><div class="empty"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-check"/></svg><strong>Nada nesta lista</strong>Não há pares neste grupo agora.</div></div>
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Sugestões sem ambiguidade" th:unless="${#lists.isEmpty(auto.rows)}">
     <table><caption class="sr">Sugestões sem ambiguidade</caption>
       <thead><tr><th scope="col">Banco</th><th scope="col">Razão</th><th scope="col" class="num">Valor</th><th scope="col">Pontuação de similaridade</th><th scope="col">Ação</th></tr></thead>
-      <tbody><tr th:each="s : ${auto}">
+      <tbody><tr th:each="s : ${auto.rows}">
         <td><span th:text="${s[0][1]}"></span> <span th:text="${s[0][2]}"></span></td>
         <td><span th:text="${s[1][1]}"></span> <span th:text="${s[1][2]}"></span></td>
         <td class="num" th:text="${s[0][4]}"></td><td><span class="tag info" th:text="${s[2]}"></span></td>
         <td><form th:if="${podeEscrever}" th:action="@{/app/{o}/conciliacao/confirmar(o=${org})}" method="post"><input type="hidden" name="banco" th:value="${s[0][0]}"><input type="hidden" name="lancamento" th:value="${s[1][0]}"><button class="btn-sm" type="submit">Conciliar</button></form></td></tr></tbody>
     </table>
   </div>
+  <div th:replace="~{ledgerflow/fragments :: pager(${auto})}"></div>
 </section>
 <section class="card flush mt" aria-labelledby="h-amb">
   <div class="card-h pad"><h2 id="h-amb">Para revisão manual</h2><span class="muted">Mais de um candidato ou pontuação abaixo do limiar</span></div>
-  <div th:if="${#lists.isEmpty(ambiguas)}"><div class="empty"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-check"/></svg><strong>Nada nesta lista</strong>Não há pares neste grupo agora.</div></div>
-  <div class="table-wrap" tabindex="0" role="region" aria-label="Para revisão manual" th:unless="${#lists.isEmpty(ambiguas)}">
+  <div th:if="${#lists.isEmpty(ambiguas.rows)}"><div class="empty"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-check"/></svg><strong>Nada nesta lista</strong>Não há pares neste grupo agora.</div></div>
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Para revisão manual" th:unless="${#lists.isEmpty(ambiguas.rows)}">
     <table><caption class="sr">Para revisão manual</caption>
       <thead><tr><th scope="col">Banco</th><th scope="col">Razão</th><th scope="col" class="num">Valor</th><th scope="col">Pontuação de similaridade</th><th scope="col">Ação</th></tr></thead>
-      <tbody><tr th:each="s : ${ambiguas}">
+      <tbody><tr th:each="s : ${ambiguas.rows}">
         <td><span th:text="${s[0][1]}"></span> <span th:text="${s[0][2]}"></span></td>
         <td><span th:text="${s[1][1]}"></span> <span th:text="${s[1][2]}"></span></td>
         <td class="num" th:text="${s[0][4]}"></td><td><span class="tag info" th:text="${s[2]}"></span></td>
         <td><form th:if="${podeEscrever}" th:action="@{/app/{o}/conciliacao/confirmar(o=${org})}" method="post"><input type="hidden" name="banco" th:value="${s[0][0]}"><input type="hidden" name="lancamento" th:value="${s[1][0]}"><button class="btn-sm" type="submit">Conciliar</button></form></td></tr></tbody>
     </table>
   </div>
+  <div th:replace="~{ledgerflow/fragments :: pager(${ambiguas})}"></div>
 </section>
 </div>
 </body>

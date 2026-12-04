@@ -13,7 +13,8 @@
 <a class="skip" href="#conteudo">Ir para o conteúdo</a>
 <div class="app">
   <aside class="sidebar" id="sidebar" aria-label="Navegação principal">
-    <a class="brand" th:href="@{/app/{o}/painel(o=${org})}" aria-label="LedgerFlow, ir para o painel"><img src="/img/symbol-dark.svg" alt="" width="32" height="32"><span class="lbl">LedgerFlow</span></a>
+    <div class="side-head"><a class="brand" th:href="@{/app/{o}/painel(o=${org})}" aria-label="LedgerFlow, ir para o painel"><img src="/img/symbol-dark.svg" alt="" width="32" height="32"><span class="lbl">LedgerFlow</span></a>
+      <button type="button" class="icon-btn close-nav" id="nav-close" aria-label="Fechar menu"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-x"/></svg></button></div>
     <p class="org"><strong th:text="${orgName}">Organização</strong><span th:text="${papel}">Papel</span></p>
     <nav aria-label="Módulos">
       <ul class="navgroup">

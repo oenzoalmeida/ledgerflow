@@ -39,7 +39,7 @@ public class JobsController extends OrgController {
         long total = jobs.count(org, st);
         int pgs = (int) Math.max(1, (total + 19) / 20);
         m.addAttribute("itens", jobs.list(org, st, p, 20).stream().map(j -> new Object[] { j.id(), "IMPORT_STATEMENT".equals(j.kind()) ? "Importação de extrato" : "Conciliação em lote",
-                rotulo(j.status()), css(j.status()), j.attempts() + "/" + j.maxAttempts(), j.result(), j.error(), j.createdAt().toLocalDateTime().toString().replace('T', ' ').substring(0, 16),
+                rotulo(j.status()), css(j.status()), j.attempts() + "/" + j.maxAttempts(), j.result(), j.error(), Fmt.dateTime(j.createdAt()),
                 "FAILED".equals(j.status()), j.actor() }).toList());
         m.addAttribute("pg", p); m.addAttribute("pgs", pgs); m.addAttribute("total", total); m.addAttribute("paginas", Queries.pageWindow(p, pgs));
         m.addAttribute("situacao", st);

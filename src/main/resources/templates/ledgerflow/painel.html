@@ -7,8 +7,9 @@
   <div class="kpi info"><span class="k"><svg class="ico ico-sm" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-bank"/></svg>Saldo nas contas bancárias</span><span class="v" th:text="${saldo}">R$ 0,00</span><span class="d">Razão, contas marcadas como bancárias</span></div>
   <div class="kpi"><span class="k"><svg class="ico ico-sm" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-list"/></svg>Transações no extrato</span><span class="v" th:text="${#numbers.formatInteger(k.bankTx,1,'POINT')}">0</span><span class="d"><span th:text="${#numbers.formatInteger(k.entries,1,'POINT')}">0</span> lançamentos no razão</span></div>
   <div class="kpi ok"><span class="k"><svg class="ico ico-sm" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-link"/></svg>Taxa de conciliação</span><span class="v"><span th:text="${#numbers.formatDecimal(taxa,1,'POINT',1,'COMMA')}">0</span>%</span><span class="d"><span th:text="${k.matched}">0</span> de <span th:text="${k.bankTx}">0</span> transações conciliadas</span></div>
-  <div class="kpi warn"><span class="k"><svg class="ico ico-sm" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-queue"/></svg>Transações pendentes</span><span class="v" th:text="${#numbers.formatInteger(k.pending,1,'POINT')}">0</span><span class="d">Ainda sem par no razão</span></div>
-  <div class="kpi bad"><span class="k"><svg class="ico ico-sm" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-alert"/></svg>Divergências</span><span class="v" th:text="${k.divergences != null ? k.divergences : '—'}">0</span><span class="d">Sem par e sem sugestão</span></div>
+  <div class="kpi warn"><span class="k"><svg class="ico ico-sm" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-queue"/></svg>Pendentes</span><span class="v" th:text="${#numbers.formatInteger(c.bankPending,1,'POINT')}">0</span><span class="d">Transações sem par no razão</span></div>
+  <div class="kpi info"><span class="k"><svg class="ico ico-sm" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-link"/></svg>Com sugestão</span><span class="v" th:text="${c.withSuggestion != null ? #numbers.formatInteger(c.withSuggestion,1,'POINT') : 'Indisponível'}">0</span><span class="d">Pronta para confirmar ou em revisão</span></div>
+  <div class="kpi bad"><span class="k"><svg class="ico ico-sm" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-alert"/></svg>Divergentes</span><span class="v" th:text="${c.divergent != null ? #numbers.formatInteger(c.divergent,1,'POINT') : 'Indisponível'}">0</span><span class="d">Sem par e sem sugestão</span></div>
 </section>
 <section class="grid two" aria-label="Movimentação">
   <div class="card">
@@ -31,8 +32,8 @@
     <div th:if="${k.bankTx == 0}" class="empty"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-link"/></svg><strong>Nada para conciliar</strong>Os estados aparecem depois da primeira importação.</div>
     <div th:unless="${k.bankTx == 0}">
       <svg class="stackbar" viewBox="0 0 100 8" preserveAspectRatio="none" role="img" th:attr="aria-label='Conciliação: ' + ${taxa} + '% das transações conciliadas'"><rect th:each="e : ${estados}" th:class="${e[2]}" height="8" th:attr="x=${e[4]},width=${e[3]}"/></svg>
-      <ul class="legend"><li th:each="e : ${estados}"><i th:class="${e[2]}"></i><span th:text="${e[0]}">Estado</span>: <strong th:text="${e[1]}">0</strong></li></ul>
-      <p class="muted" th:unless="${estadosOk}">Contagem de sugestões indisponível: há pendências demais para calcular na tela. Use o processamento em lote.</p>
+      <ul class="legend"><li th:each="e : ${estados}"><i th:class="${e[2]}"></i><span th:text="${e[0]}">Estado</span>: <strong th:text="${#numbers.formatInteger(e[1],1,'POINT')}">0</strong></li></ul>
+      <p class="note" role="status" th:unless="${estadosOk}">Detalhe indisponível: há mais de <strong th:text="${#numbers.formatInteger(limiteCalculo,1,'POINT')}">20.000</strong> pendências. O total de pendentes é exato; sugestões, revisão manual e divergentes não são zero, apenas não foram calculados.</p>
       <p><a th:href="@{/app/{o}/conciliacao(o=${org})}">Abrir conciliação</a></p>
     </div>
   </div>

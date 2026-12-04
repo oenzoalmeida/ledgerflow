@@ -15,11 +15,11 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 /** Indicadores do painel. Tudo sai de consultas ao banco da organizacao; nada e fixo no codigo. */
 public class DashboardService {
     public record Kpis(long bankTx, long entries, Money bankBalance, Money inflow, Money outflow, long matched, long pending,
-                       Integer divergences, Integer autoSuggestions, Integer ambiguous, double rate, LocalDate firstDay, LocalDate lastDay) {}
+                       Integer divergences, Integer autoSuggestions, Integer ambiguous, double rate, LocalDate firstDay, LocalDate lastDay,
+                       ReconciliationService.Counts counts) {}
     public record MonthRow(String label, BigDecimal in, BigDecimal out) {}
     public record DayRow(String label, BigDecimal balance) {}
 
-    private static final int DIVERGENCE_CAP = 20_000;
     private final JdbcClient jdbc;
     private final ReconciliationService rec;
     public DashboardService(JdbcClient jdbc, ReconciliationService rec) { this.jdbc = jdbc; this.rec = rec; }
@@ -32,19 +32,14 @@ public class DashboardService {
         BigDecimal bal = jdbc.sql("SELECT COALESCE(SUM(CASE l.side WHEN 'D' THEN l.amount ELSE -l.amount END),0) FROM journal_lines l JOIN accounts a ON a.organization_id=l.organization_id AND a.id=l.account_id WHERE l.organization_id=:o AND a.bank_account")
                 .param("o", org).query(BigDecimal.class).single();
         long matched = jdbc.sql("SELECT count(*) FROM reconciliation_matches WHERE organization_id=:o").param("o", org).query(Long.class).single();
-        long pending = Math.max(0, bankTx - matched);
-        Integer div = null, auto = null, amb = null;
-        if (pending <= DIVERGENCE_CAP) {
-            var ov = rec.overview(org);
-            Set<Long> sugg = new HashSet<>();
-            ov.auto().forEach(s -> sugg.add(s.bank().id())); ov.ambiguous().forEach(s -> sugg.add(s.bank().id()));
-            Set<Long> ambIds = new HashSet<>(); ov.ambiguous().forEach(s -> ambIds.add(s.bank().id()));
-            auto = ov.auto().size(); amb = ambIds.size();
-            div = (int) ov.bankUnmatched().stream().filter(b -> !sugg.contains(b.id())).count();
-        }
+        var counts = rec.counts(org);
+        long pending = counts.bankPending();
+        Integer div = counts.divergent() == null ? null : counts.divergent().intValue();
+        Integer auto = counts.autoReady() == null ? null : counts.autoReady().intValue();
+        Integer amb = counts.manualReview() == null ? null : counts.manualReview().intValue();
         double rate = bankTx == 0 ? 0 : (double) matched / bankTx;
         return new Kpis(bankTx, entries, Money.of(bal), Money.of((BigDecimal) r[1]), Money.of((BigDecimal) r[2]), matched, pending, div, auto, amb, rate,
-                r[3] == null ? null : ((java.sql.Date) r[3]).toLocalDate(), r[4] == null ? null : ((java.sql.Date) r[4]).toLocalDate());
+                r[3] == null ? null : ((java.sql.Date) r[3]).toLocalDate(), r[4] == null ? null : ((java.sql.Date) r[4]).toLocalDate(), counts);
     }
 
     public List<MonthRow> months(long org, int max) {

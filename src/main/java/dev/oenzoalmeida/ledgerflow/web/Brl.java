@@ -12,6 +12,6 @@ public final class Brl {
         DecimalFormat f = new DecimalFormat("#,##0.00", DecimalFormatSymbols.getInstance(Locale.forLanguageTag("pt-BR")));
         f.setRoundingMode(Money.ROUNDING);
         String n = f.format(m.value().abs());
-        return (m.value().signum() < 0 ? "-R$ " : "R$ ") + n;
+        return (m.value().signum() < 0 ? "-R$\u00a0" : "R$\u00a0") + n;
     }
 }

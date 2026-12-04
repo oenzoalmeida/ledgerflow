@@ -4,6 +4,7 @@ import dev.oenzoalmeida.ledgerflow.auth.*;
 import dev.oenzoalmeida.ledgerflow.ledger.LedgerException;
 import dev.oenzoalmeida.ledgerflow.reconciliation.Reconciler;
 import dev.oenzoalmeida.ledgerflow.reconciliation.ReconciliationService;
+import dev.oenzoalmeida.ledgerflow.money.Money;
 import java.util.List;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
@@ -23,7 +24,7 @@ public class ReconciliationController extends OrgController {
     }
 
     private static Object[] item(Reconciler.Item i) {
-        return new Object[] { i.id(), String.format("%02d/%02d/%d", i.date().getDayOfMonth(), i.date().getMonthValue(), i.date().getYear()), i.description(), i.ref(), Brl.format(i.amount()) };
+        return new Object[] { i.id(), Fmt.date(i.date()), i.description(), i.ref(), Brl.format(i.amount()) };
     }
     private static List<Object[]> sugg(List<ReconciliationService.Suggestion> l) {
         return l.stream().map(s -> new Object[] { item(s.bank()), item(s.entry()), Math.round(s.score() * 100) + "%" }).toList();
@@ -43,16 +44,29 @@ public class ReconciliationController extends OrgController {
         return "ledgerflow/extrato";
     }
 
+    static final int PAGE = 15;
+
     @GetMapping("/conciliacao")
-    public String conciliacao(@AuthenticationPrincipal AppUser u, @PathVariable long org, Model m) {
+    public String conciliacao(@AuthenticationPrincipal AppUser u, @PathVariable long org, @RequestParam(defaultValue = "1") int pa, @RequestParam(defaultValue = "1") int pm, Model m) {
         ctx(u, org, Perm.READ, m, "conciliacao");
-        var ov = rec.overview(org);
-        m.addAttribute("auto", sugg(ov.auto()));
-        m.addAttribute("ambiguas", sugg(ov.ambiguous()));
-        m.addAttribute("conciliadas", rec.matchedCount(org));
-        var c = rec.config(org);
-        m.addAttribute("janela", c.windowDays()); m.addAttribute("limiar", String.format(java.util.Locale.forLanguageTag("pt-BR"), "%.2f", c.autoThreshold()));
-        m.addAttribute("minimo", String.format(java.util.Locale.forLanguageTag("pt-BR"), "%.2f", c.minScore())); m.addAttribute("margem", String.format(java.util.Locale.forLanguageTag("pt-BR"), "%.2f", c.margin()));
+        var c = rec.counts(org);
+        m.addAttribute("c", c);
+        m.addAttribute("limiteCalculo", ReconciliationService.OVERVIEW_CAP);
+        if (c.available()) {
+            var ov = rec.overview(org);
+            String base = "/app/" + org + "/conciliacao";
+            var pAuto = Pager.of(sugg(ov.auto()), pa, PAGE, base + "?pm=" + Math.max(1, pm), "pa");
+            var pMan = Pager.of(sugg(ov.ambiguous()), pm, PAGE, base + "?pa=" + pAuto.page(), "pm");
+            m.addAttribute("auto", pAuto);
+            m.addAttribute("ambiguas", pMan);
+        } else {
+            m.addAttribute("auto", Pager.of(List.<Object[]>of(), 1, PAGE, "", "pa"));
+            m.addAttribute("ambiguas", Pager.of(List.<Object[]>of(), 1, PAGE, "", "pm"));
+        }
+        m.addAttribute("conciliadas", c.matched());
+        var cfg = rec.config(org);
+        m.addAttribute("janela", cfg.windowDays()); m.addAttribute("limiar", String.format(java.util.Locale.forLanguageTag("pt-BR"), "%.2f", cfg.autoThreshold()));
+        m.addAttribute("minimo", String.format(java.util.Locale.forLanguageTag("pt-BR"), "%.2f", cfg.minScore())); m.addAttribute("margem", String.format(java.util.Locale.forLanguageTag("pt-BR"), "%.2f", cfg.margin()));
         m.addAttribute("chave", java.util.UUID.randomUUID().toString());
         return "ledgerflow/conciliacao";
     }
@@ -80,19 +94,29 @@ public class ReconciliationController extends OrgController {
     }
 
     @GetMapping("/divergencias")
-    public String divergencias(@AuthenticationPrincipal AppUser u, @PathVariable long org, Model m) {
+    public String divergencias(@AuthenticationPrincipal AppUser u, @PathVariable long org, @RequestParam(defaultValue = "1") int pb, @RequestParam(defaultValue = "1") int pr, Model m) {
         ctx(u, org, Perm.READ, m, "divergencias");
-        var ov = rec.overview(org);
-        var sugeridos = new java.util.HashSet<Long>();
-        ov.ambiguous().forEach(s -> { sugeridos.add(s.bank().id()); });
-        ov.auto().forEach(s -> sugeridos.add(s.bank().id()));
-        m.addAttribute("banco", ov.bankUnmatched().stream().filter(b -> !sugeridos.contains(b.id())).map(ReconciliationController::item).toList());
-        var sugE = new java.util.HashSet<Long>();
-        ov.ambiguous().forEach(s -> sugE.add(s.entry().id())); ov.auto().forEach(s -> sugE.add(s.entry().id()));
-        m.addAttribute("razao", ov.entriesUnmatched().stream().filter(e -> !sugE.contains(e.id())).map(ReconciliationController::item).toList());
-        m.addAttribute("totalBanco", Brl.format(ov.bankTotal()));
-        m.addAttribute("totalRazao", Brl.format(ov.entryTotal()));
-        m.addAttribute("diferenca", Brl.format(ov.bankTotal().minus(ov.entryTotal())));
+        var c = rec.counts(org);
+        m.addAttribute("c", c);
+        m.addAttribute("limiteCalculo", ReconciliationService.OVERVIEW_CAP);
+        String base = "/app/" + org + "/divergencias";
+        if (c.available()) {
+            var ov = rec.overview(org);
+            var pBanco = Pager.of(ov.bankDivergent().stream().map(ReconciliationController::item).toList(), pb, PAGE, base + "?pr=" + Math.max(1, pr), "pb");
+            var pRazao = Pager.of(ov.entryDivergent().stream().map(ReconciliationController::item).toList(), pr, PAGE, base + "?pb=" + pBanco.page(), "pr");
+            m.addAttribute("banco", pBanco);
+            m.addAttribute("razao", pRazao);
+            Money tb = ov.bankDivergent().stream().map(Reconciler.Item::amount).reduce(Money.ZERO, Money::plus);
+            Money tr = ov.entryDivergent().stream().map(Reconciler.Item::amount).reduce(Money.ZERO, Money::plus);
+            m.addAttribute("totalBanco", Brl.format(tb));
+            m.addAttribute("totalRazao", Brl.format(tr));
+            m.addAttribute("diferenca", Brl.format(tb.minus(tr)));
+            m.addAttribute("totalPendenteBanco", Brl.format(ov.bankTotal()));
+            m.addAttribute("totalPendenteRazao", Brl.format(ov.entryTotal()));
+        } else {
+            m.addAttribute("banco", Pager.of(List.<Object[]>of(), 1, PAGE, base, "pb"));
+            m.addAttribute("razao", Pager.of(List.<Object[]>of(), 1, PAGE, base, "pr"));
+        }
         return "ledgerflow/divergencias";
     }
 }

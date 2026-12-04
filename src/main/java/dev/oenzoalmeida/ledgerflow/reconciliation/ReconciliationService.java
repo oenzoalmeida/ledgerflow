@@ -14,7 +14,24 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 public class ReconciliationService {
     public record Suggestion(Reconciler.Item bank, Reconciler.Item entry, double score) {}
     public record Overview(List<Suggestion> auto, List<Suggestion> ambiguous, List<Reconciler.Item> bankUnmatched, List<Reconciler.Item> entriesUnmatched,
-                           Money bankTotal, Money entryTotal) {}
+                           Money bankTotal, Money entryTotal, List<Reconciler.Item> bankDivergent, List<Reconciler.Item> entryDivergent) {
+        /** Transacoes bancarias pendentes que tem ao menos uma sugestao (sem ambiguidade ou em revisao). */
+        public long bankWithSuggestion() { return bankUnmatched.size() - bankDivergent.size(); }
+        /** Transacoes bancarias com mais de um candidato ou abaixo do limiar automatico. */
+        public long bankManualReview() {
+            var autoIds = new HashSet<Long>(); auto.forEach(s -> autoIds.add(s.bank().id()));
+            var amb = new HashSet<Long>(); ambiguous.forEach(s -> { if (!autoIds.contains(s.bank().id())) amb.add(s.bank().id()); });
+            return amb.size();
+        }
+        public long bankAutoReady() { var ids = new HashSet<Long>(); auto.forEach(s -> ids.add(s.bank().id())); return ids.size(); }
+    }
+    /**
+     * Indicadores unicos de pendencia (usados no painel, na conciliacao e nas divergencias):
+     * pendente = com sugestao + divergente; com sugestao = pronta para confirmar (sem ambiguidade) + em revisao manual.
+     * Campos nulos = indisponivel (volume acima do limite de calculo em memoria); NUNCA zero.
+     */
+    public record Counts(boolean available, long bankPending, Long withSuggestion, Long autoReady, Long manualReview, Long divergent, long entryPending, Long entryDivergent, long matched, long bankTotal) {}
+    public static final int OVERVIEW_CAP = 20_000;
 
     private final JdbcClient jdbc;
     private final MatchStore matches;
@@ -69,7 +86,31 @@ public class ReconciliationService {
         amb.sort(Comparator.comparingDouble(Suggestion::score).reversed());
         Money bt = bank.stream().map(Reconciler.Item::amount).reduce(Money.ZERO, Money::plus);
         Money et = entries.stream().map(Reconciler.Item::amount).reduce(Money.ZERO, Money::plus);
-        return new Overview(auto, amb, bank, entries, bt, et);
+        Set<Long> sugB = new HashSet<>(), sugE = new HashSet<>();
+        auto.forEach(x -> { sugB.add(x.bank().id()); sugE.add(x.entry().id()); });
+        amb.forEach(x -> { sugB.add(x.bank().id()); sugE.add(x.entry().id()); });
+        return new Overview(auto, amb, bank, entries, bt, et, bank.stream().filter(b -> !sugB.contains(b.id())).toList(), entries.stream().filter(e -> !sugE.contains(e.id())).toList());
+    }
+
+    public long bankPendingCount(long org) {
+        return jdbc.sql("SELECT count(*) FROM bank_transactions b WHERE b.organization_id=:o AND NOT EXISTS (SELECT 1 FROM reconciliation_matches m WHERE m.bank_transaction_id=b.id)").param("o", org).query(Long.class).single();
+    }
+
+    public long entryPendingCount(long org) {
+        return jdbc.sql("SELECT count(*) FROM (SELECT e.id FROM journal_entries e JOIN journal_lines l ON l.organization_id=e.organization_id AND l.entry_id=e.id "
+                + "JOIN accounts a ON a.organization_id=l.organization_id AND a.id=l.account_id AND a.bank_account WHERE e.organization_id=:o "
+                + "AND NOT EXISTS (SELECT 1 FROM reconciliation_matches m WHERE m.journal_entry_id=e.id) GROUP BY e.id HAVING SUM(CASE l.side WHEN 'D' THEN l.amount ELSE -l.amount END) <> 0) t")
+                .param("o", org).query(Long.class).single();
+    }
+
+    /** Contagens coerentes entre painel, conciliacao e divergencias. Acima do limite, so os totais exatos por SQL ficam disponiveis. */
+    public Counts counts(long org) {
+        long bp = bankPendingCount(org), ep = entryPendingCount(org);
+        long matched = matchedCount(org);
+        long bankTotal = jdbc.sql("SELECT count(*) FROM bank_transactions WHERE organization_id=:o").param("o", org).query(Long.class).single();
+        if (bp > OVERVIEW_CAP || ep > OVERVIEW_CAP) return new Counts(false, bp, null, null, null, null, ep, null, matched, bankTotal);
+        var ov = overview(org);
+        return new Counts(true, bp, ov.bankWithSuggestion(), ov.bankAutoReady(), ov.bankManualReview(), (long) ov.bankDivergent().size(), ep, (long) ov.entryDivergent().size(), matched, bankTotal);
     }
 
     public boolean confirmManual(long org, String actor, long bankId, long entryId) {

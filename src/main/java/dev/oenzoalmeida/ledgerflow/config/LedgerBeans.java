@@ -27,6 +27,7 @@ public class LedgerBeans {
     @Bean ReconciliationService reconciliationService(JdbcClient jdbc, MatchStore matches, AuditService audit) { return new ReconciliationService(jdbc, matches, audit); }
     @Bean DashboardService dashboardService(JdbcClient jdbc, ReconciliationService rec) { return new DashboardService(jdbc, rec); }
     @Bean Queries queries(JdbcClient jdbc) { return new Queries(jdbc); }
+    @Bean dev.oenzoalmeida.ledgerflow.web.ReportService reportService(JdbcClient jdbc) { return new dev.oenzoalmeida.ledgerflow.web.ReportService(jdbc); }
 
     @Bean JobService jobService(JdbcClient jdbc, TransactionTemplate tx, ImportService imports, ReconciliationService rec, @Value("${ledgerflow.jobs.lease-seconds:120}") double lease) {
         var js = new JobService(jdbc, tx, lease);
