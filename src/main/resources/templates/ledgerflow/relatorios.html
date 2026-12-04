@@ -2,21 +2,24 @@
 <html lang="pt-BR" xmlns:th="http://www.thymeleaf.org" th:replace="~{ledgerflow/layout :: page('Relatórios', ~{::#pagina})}">
 <body>
 <div id="pagina">
-<div class="pagehead"><div><h1>Relatórios</h1><p>Balancete e razão por conta, com exportação em CSV.</p></div><div class="actions"></div></div>
-<section class="grid shortcuts" aria-label="Relatórios disponíveis">
-  <a class="shortcut" th:href="@{/app/{o}/relatorios/razao-conta(o=${org})}"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-book"/></svg><strong>Razão por conta</strong><span>Movimentos e saldo acumulado de uma conta.</span></a>
-</section>
+<div class="pagehead"><div><h1>Relatórios</h1><p>Balancete, DRE, balanço e razão por conta, com o mesmo período na tela e no CSV.</p></div><div class="actions"></div></div>
+<div th:replace="~{ledgerflow/report-nav :: abas(${aba})}"></div>
+<div th:replace="~{ledgerflow/report-nav :: aviso}"></div>
 <div class="card flush mt">
-  <form class="filters" method="get" th:action="@{/app/{o}/relatorios(o=${org})}" aria-label="Balancete">
-    <div class="field"><label for="ate">Saldos até</label><input id="ate" name="ate" type="date" th:value="${ate}"></div>
-    <div class="field"><div class="actions"><button class="btn" type="submit">Atualizar</button><a class="btn-ghost" th:href="@{/app/{o}/relatorios/balancete.csv(o=${org}, ate=${ate})}"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-download"/></svg>Exportar CSV</a></div></div>
+  <form class="filters" method="get" th:action="@{/app/{o}/relatorios(o=${org})}" aria-label="Período do balancete">
+    <div class="field"><label for="de">De</label><input id="de" name="de" type="date" th:value="${de}"></div>
+    <div class="field"><label for="ate">Até</label><input id="ate" name="ate" type="date" th:value="${ate}"></div>
+    <div class="field"><div class="actions"><button class="btn" type="submit">Atualizar</button><a class="btn-ghost" th:href="@{/app/{o}/relatorios/balancete.csv(o=${org}, de=${de}, ate=${ate})}"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-download"/></svg>Exportar CSV</a></div></div>
   </form>
-  <div class="card-h pad"><h2>Balancete</h2><span class="muted">Devedor positivo</span></div>
-  <div class="table-wrap" tabindex="0" role="region" aria-label="Balancete">
-    <table><caption class="sr">Balancete por conta, devedor positivo</caption>
-      <thead><tr><th scope="col">Código</th><th scope="col">Conta</th><th scope="col">Tipo</th><th scope="col" class="num">Saldo</th></tr></thead>
-      <tbody><tr th:each="c : ${contas}"><td th:text="${c[0]}"></td><td th:text="${c[1]}"></td><td th:text="${c[2]}"></td><td class="num" th:text="${c[3]}"></td></tr></tbody></table>
+  <div class="card-h pad"><h2>Balancete</h2><span class="muted" th:text="${periodo}">período</span></div>
+  <div th:if="${#lists.isEmpty(contas)}" class="empty"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-list"/></svg><strong>Nenhuma conta</strong>Cadastre contas no plano de contas.</div>
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Balancete" th:unless="${#lists.isEmpty(contas)}">
+    <table><caption class="sr">Balancete por conta: saldo anterior, débitos, créditos e saldo final (débito positivo)</caption>
+      <thead><tr><th scope="col">Código</th><th scope="col">Conta</th><th scope="col">Tipo</th><th scope="col" class="num">Saldo anterior</th><th scope="col" class="num">Débitos</th><th scope="col" class="num">Créditos</th><th scope="col" class="num">Saldo final</th></tr></thead>
+      <tbody><tr th:each="c : ${contas}"><td th:text="${c[0]}"></td><td th:text="${c[1]}"></td><td th:text="${c[2]}"></td><td class="num" th:text="${c[3]}"></td><td class="num" th:text="${c[4]}"></td><td class="num" th:text="${c[5]}"></td><td class="num" th:text="${c[6]}"></td></tr></tbody>
+      <tfoot><tr class="total"><th scope="row" colspan="4">Totais do período</th><td class="num" th:text="${totDeb}"></td><td class="num" th:text="${totCre}"></td><td></td></tr></tfoot></table>
   </div>
+  <p class="muted pad" role="status"><span th:if="${fecha}">Débitos e créditos do período fecham (diferença zero).</span><span th:unless="${fecha}">Atenção: débitos e créditos do período não fecham.</span> Saldo = débitos menos créditos.</p>
 </div>
 </div>
 </body>
