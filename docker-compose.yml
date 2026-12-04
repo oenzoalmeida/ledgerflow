@@ -1,5 +1,5 @@
 # Ambiente local: PostgreSQL 17 + aplicacao. Nao usa servicos externos.
-# Nota: este arquivo NAO foi executado no ambiente de desenvolvimento desta etapa (sem Docker disponivel).
+# Validado em runner descartavel do GitHub pelo workflow docker-smoke.yml (nao executado localmente: sem Docker no ambiente de desenvolvimento).
 services:
   db:
     image: postgres:17
