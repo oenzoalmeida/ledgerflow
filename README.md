@@ -2,7 +2,7 @@
 
 Plataforma de **livro-razão e conciliação bancária** para pequenas organizações, evoluída a partir do repositório PratoJá (o repositório se chamava `pratoja` e foi renomeado para `ledgerflow`; a URL antiga redireciona). A história do PratoJá continua neste repositório. O estado original está preservado no branch `preserve/pratoja-original-bb94b63` (commit `bb94b63`).
 
-> **Estado honesto:** a Etapa 01 da transformação foi integrada à `main` por merge commit, com o histórico preservado. Tudo roda com dados sintéticos, sem dinheiro real. Não há demonstração online, banco de produção nem publicação de imagem; para rodar, use o Docker Compose e as instruções abaixo. Limitações em `docs/ledgerflow/04-limitacoes-e-impedimentos.md` e `08-revisao-de-seguranca.md`.
+> **Estado honesto:** a Etapa 01 da transformação foi integrada à `main` por merge commit, com o histórico preservado. Tudo roda com dados sintéticos, sem dinheiro real. Há uma demonstração online gratuita em https://ledgerflow-demo-oe-ecbweqg6engeg4hx.brazilsouth-01.azurewebsites.net (Azure App Service F1 e Neon PostgreSQL, sem cartão e sem custo), com dados fictícios. Login: `admin@demo.test`, senha de demonstração pública `Demo-LedgerFlow-2026`. No plano gratuito o primeiro acesso pode demorar, há cota diária de CPU e o banco suspende por inatividade. Não há banco de produção nem publicação de imagem; para rodar localmente, use o Docker Compose e as instruções abaixo. Limitações em `docs/ledgerflow/04-limitacoes-e-impedimentos.md` e `08-revisao-de-seguranca.md`.
 
 ![Painel](docs/ledgerflow/evidence/screenshots/painel-1440.png)
 
