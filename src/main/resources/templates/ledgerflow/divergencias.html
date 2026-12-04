@@ -1,23 +1,23 @@
 <!DOCTYPE html>
-<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{ledgerflow/layout :: head('Divergências')}"></head>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org" th:replace="~{ledgerflow/layout :: page('Divergências', ~{::#pagina})}">
 <body>
-<a class="skip" href="#conteudo">Ir para o conteúdo</a>
-<header th:replace="~{ledgerflow/layout :: topo}"></header>
-<main id="conteudo">
-<div th:replace="~{ledgerflow/layout :: msgs}"></div>
-  <h1>Divergências</h1>
-  <p class="muted">Itens sem par e sem sugestão. Total do banco pendente: <strong th:text="${totalBanco}">R$ 0,00</strong>. Total do razão pendente nas contas bancárias: <strong th:text="${totalRazao}">R$ 0,00</strong>. Diferença: <strong th:text="${diferenca}">R$ 0,00</strong>.</p>
-  <section aria-labelledby="h-b"><h2 id="h-b">No banco e fora do razão</h2>
-    <p th:if="${#lists.isEmpty(banco)}">Nenhuma divergência.</p>
-    <div class="table-wrap" tabindex="0" role="region" aria-label="Transações do banco sem par" th:unless="${#lists.isEmpty(banco)}"><table><caption class="sr">Transações do banco sem par no razão</caption>
-      <thead><tr><th scope="col">Data</th><th scope="col">Descrição</th><th scope="col">Referência</th><th scope="col" class="num">Valor</th></tr></thead>
-      <tbody><tr th:each="i : ${banco}"><td th:text="${i[1]}"></td><td th:text="${i[2]}"></td><td th:text="${i[3]}"></td><td class="num" th:text="${i[4]}"></td></tr></tbody></table></div></section>
-  <section aria-labelledby="h-r"><h2 id="h-r">No razão e fora do banco</h2>
-    <p th:if="${#lists.isEmpty(razao)}">Nenhuma divergência.</p>
-    <div class="table-wrap" tabindex="0" role="region" aria-label="Lançamentos sem par no banco" th:unless="${#lists.isEmpty(razao)}"><table><caption class="sr">Lançamentos em contas bancárias sem par no extrato</caption>
-      <thead><tr><th scope="col">Data</th><th scope="col">Descrição</th><th scope="col">Referência</th><th scope="col" class="num">Valor</th></tr></thead>
-      <tbody><tr th:each="i : ${razao}"><td th:text="${i[1]}"></td><td th:text="${i[2]}"></td><td th:text="${i[3]}"></td><td class="num" th:text="${i[4]}"></td></tr></tbody></table></div></section>
-</main>
+<div id="pagina">
+<div class="pagehead"><div><h1>Divergências</h1><p>Itens sem par e sem sugestão.</p></div><div class="actions"></div></div>
+<section class="grid kpis" aria-label="Totais pendentes">
+  <div class="kpi info"><span class="k">Banco pendente</span><span class="v" th:text="${totalBanco}">R$ 0,00</span></div>
+  <div class="kpi info"><span class="k">Razão pendente (contas bancárias)</span><span class="v" th:text="${totalRazao}">R$ 0,00</span></div>
+  <div class="kpi warn"><span class="k">Diferença</span><span class="v" th:text="${diferenca}">R$ 0,00</span></div>
+</section>
+<section class="card flush mt" aria-labelledby="h-b"><div class="card-h pad"><h2 id="h-b">No banco e fora do razão</h2></div>
+  <div th:if="${#lists.isEmpty(banco)}"><div class="empty"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-check"/></svg><strong>Nenhuma divergência</strong>Tudo deste lado tem par ou sugestão.</div></div>
+  <div class="table-wrap" tabindex="0" role="region" aria-label="No banco e fora do razão" th:unless="${#lists.isEmpty(banco)}"><table><caption class="sr">Transações do banco sem par no razão</caption>
+    <thead><tr><th scope="col">Data</th><th scope="col">Descrição</th><th scope="col">Referência</th><th scope="col" class="num">Valor</th></tr></thead>
+    <tbody><tr th:each="i : ${banco}"><td th:text="${i[1]}"></td><td th:text="${i[2]}"></td><td th:text="${i[3]}"></td><td class="num" th:text="${i[4]}"></td></tr></tbody></table></div></section>
+<section class="card flush mt" aria-labelledby="h-r"><div class="card-h pad"><h2 id="h-r">No razão e fora do banco</h2></div>
+  <div th:if="${#lists.isEmpty(razao)}"><div class="empty"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-check"/></svg><strong>Nenhuma divergência</strong>Tudo deste lado tem par ou sugestão.</div></div>
+  <div class="table-wrap" tabindex="0" role="region" aria-label="No razão e fora do banco" th:unless="${#lists.isEmpty(razao)}"><table><caption class="sr">Lançamentos em contas bancárias sem par no extrato</caption>
+    <thead><tr><th scope="col">Data</th><th scope="col">Descrição</th><th scope="col">Referência</th><th scope="col" class="num">Valor</th></tr></thead>
+    <tbody><tr th:each="i : ${razao}"><td th:text="${i[1]}"></td><td th:text="${i[2]}"></td><td th:text="${i[3]}"></td><td class="num" th:text="${i[4]}"></td></tr></tbody></table></div></section>
+</div>
 </body>
 </html>

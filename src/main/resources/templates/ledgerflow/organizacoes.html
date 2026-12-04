@@ -1,15 +1,14 @@
 <!DOCTYPE html>
-<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{ledgerflow/layout :: head('Organizações')}"></head>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org" th:replace="~{ledgerflow/simple :: simple('Organizações', ~{::#pagina})}">
 <body>
-<a class="skip" href="#conteudo">Ir para o conteúdo</a>
-<main id="conteudo">
-  <header class="lf-top"><div class="lf-brand"><span class="lf-mark" aria-hidden="true">LF</span><span>LedgerFlow</span></div><p class="lf-org">Escolha uma organização</p>
-    <form th:action="@{/logout}" method="post" class="lf-out"><button type="submit" class="btn-link"><span th:text="${usuario}">Usuário</span> · Sair</button></form></header>
-  <h1>Suas organizações</h1>
-  <p th:if="${#lists.isEmpty(orgs)}">Você ainda não participa de nenhuma organização. Peça acesso a um administrador.</p>
-  <ul class="recent"><li th:each="o : ${orgs}"><a th:href="@{/app/{o}/painel(o=${o[0]})}" th:text="${o[1]}"></a> <span class="muted" th:text="${o[2]}"></span></li></ul>
-  <p th:if="${platformAdmin}"><a th:href="@{/plataforma}">Administração da plataforma</a></p>
-</main>
+<div id="pagina">
+<div class="pagehead"><div><h1>Suas organizações</h1><p>Escolha com qual organização trabalhar.</p></div><div class="actions"></div></div>
+<div class="card flush">
+  <div class="empty" th:if="${#lists.isEmpty(orgs)}"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-building"/></svg><strong>Você ainda não participa de nenhuma organização</strong>Peça acesso a um administrador.</div>
+  <div class="table-wrap" th:unless="${#lists.isEmpty(orgs)}"><table><caption class="sr">Organizações</caption><thead><tr><th scope="col">Organização</th><th scope="col">Seu papel</th><th scope="col"><span class="sr">Ação</span></th></tr></thead>
+  <tbody><tr th:each="o : ${orgs}"><td><strong th:text="${o[1]}"></strong></td><td><span class="tag info" th:text="${o[2]}"></span></td><td class="num"><a class="btn-sm" th:href="@{/app/{o}/painel(o=${o[0]})}">Abrir</a></td></tr></tbody></table></div>
+</div>
+<p class="mt" th:if="${platformAdmin}"><a class="btn-ghost" th:href="@{/plataforma}"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-settings"/></svg>Administração da plataforma</a></p>
+</div>
 </body>
 </html>

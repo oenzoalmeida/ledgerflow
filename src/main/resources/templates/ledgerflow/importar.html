@@ -1,54 +1,46 @@
 <!DOCTYPE html>
-<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{ledgerflow/layout :: head('Importar extrato')}"></head>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org" th:replace="~{ledgerflow/layout :: page('Importar extrato', ~{::#pagina})}">
 <body>
-<a class="skip" href="#conteudo">Ir para o conteúdo</a>
-<header th:replace="~{ledgerflow/layout :: topo}"></header>
-<main id="conteudo">
-<div th:replace="~{ledgerflow/layout :: msgs}"></div>
-  <h1>Importar extrato</h1>
-  <p class="muted">Aceita CSV (colunas data, valor, descrição e, opcionalmente, referência) e OFX. Até 2 MB e 5.000 linhas. Nada é gravado antes da sua confirmação.</p>
-  <p class="msg erro" role="alert" th:if="${erro} and ${pv == null}" th:text="${erro}"></p>
-  <form class="form" th:action="@{/app/{o}/importar/previa(o=${org})}" method="post" enctype="multipart/form-data">
-    <label for="arquivo">Arquivo do extrato</label>
-    <input id="arquivo" name="arquivo" type="file" accept=".csv,.ofx,.txt" required>
-    <button class="btn" type="submit">Ver prévia</button>
+<div id="pagina">
+<div class="pagehead"><div><h1>Importar extrato</h1><p>CSV (data, valor, descrição e, opcionalmente, referência) ou OFX. Até 2 MB e 5.000 linhas. Nada é gravado antes da sua confirmação.</p></div><div class="actions"></div></div>
+<p class="msg erro" role="alert" th:if="${erro != null and pv == null}"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-alert"/></svg><span th:text="${erro}"></span></p>
+<section class="card pad" aria-labelledby="h-env">
+  <h2 id="h-env">1. Escolha o arquivo</h2>
+  <form class="form" th:action="@{/app/{o}/importar/previa(o=${org})}" method="post" enctype="multipart/form-data" data-loading>
+    <div class="filebox" data-file>
+      <input id="arquivo" name="arquivo" type="file" accept=".csv,.ofx,.txt" required aria-describedby="arq-h">
+      <label for="arquivo" class="btn-ghost"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-upload"/></svg>Escolher arquivo</label>
+      <span class="fname" data-file-name aria-live="polite">Nenhum arquivo selecionado</span>
+      <span class="hint" id="arq-h">Você também pode arrastar o arquivo para esta área. Formatos aceitos: .csv, .ofx e .txt.</span>
+    </div>
+    <div class="actions"><button class="btn" type="submit" data-loading-text="Lendo arquivo..."><span class="lbl">Ver prévia</span></button></div>
   </form>
-  <section th:if="${pv != null}" aria-labelledby="h-previa">
-    <h2 id="h-previa">Prévia de <span th:text="${arquivo}">arquivo</span> (<span th:text="${pv.format}">CSV</span>)</h2>
-    <p class="msg erro" role="alert" th:if="${pv.alreadyImported}">Este mesmo arquivo já foi importado antes. A confirmação será recusada.</p>
-    <ul class="stats">
-      <li><strong th:text="${pv.fresh}">0</strong> novas</li>
-      <li><strong th:text="${pv.duplicates}">0</strong> duplicadas (serão ignoradas)</li>
-      <li><strong th:text="${pv.invalid}">0</strong> inválidas (serão rejeitadas)</li>
-    </ul>
-    <div class="table-wrap" tabindex="0" role="region" aria-label="Primeiras linhas da prévia">
-      <table>
-        <caption class="sr">Primeiras linhas válidas do arquivo</caption>
-        <thead><tr><th scope="col">Linha</th><th scope="col">Data</th><th scope="col">Descrição</th><th scope="col">Referência</th><th scope="col" class="num">Valor</th></tr></thead>
-        <tbody><tr th:each="r : ${pv.sample}"><td th:text="${r.line}"></td><td th:text="${r.date}"></td><td th:text="${r.description}"></td><td th:text="${r.ref}"></td><td class="num" th:text="${r.amount}"></td></tr></tbody>
-      </table>
-    </div>
-    <div th:if="${!#lists.isEmpty(pv.errors)}">
-      <h3>Linhas rejeitadas</h3>
-      <ul><li th:each="e : ${pv.errors}">Linha <span th:text="${e.line}"></span>: <span th:text="${e.message}"></span></li></ul>
-    </div>
-    <form th:action="@{/app/{o}/importar/confirmar(o=${org})}" method="post">
-      <input type="hidden" name="token" th:value="${token}">
-      <button class="btn" type="submit" th:disabled="${pv.alreadyImported}">Confirmar importação</button>
-    </form>
-  </section>
-  <section aria-labelledby="h-hist">
-    <h2 id="h-hist">Importações anteriores</h2>
-    <p th:if="${#lists.isEmpty(historico)}">Nenhuma importação ainda.</p>
-    <div class="table-wrap" tabindex="0" role="region" aria-label="Histórico de importações" th:unless="${#lists.isEmpty(historico)}">
-      <table>
-        <caption class="sr">Histórico de importações</caption>
-        <thead><tr><th scope="col">Arquivo</th><th scope="col">Formato</th><th scope="col" class="num">Aceitas</th><th scope="col" class="num">Duplicadas</th><th scope="col" class="num">Rejeitadas</th></tr></thead>
-        <tbody><tr th:each="h : ${historico}"><td th:text="${h.fileName}"></td><td th:text="${h.format}"></td><td class="num" th:text="${h.accepted}"></td><td class="num" th:text="${h.duplicates}"></td><td class="num" th:text="${h.rejected}"></td></tr></tbody>
-      </table>
-    </div>
-  </section>
-</main>
+</section>
+<section class="card pad mt" th:if="${pv != null}" aria-labelledby="h-previa">
+  <h2 id="h-previa">2. Confira a prévia de <span th:text="${arquivo}">arquivo</span> (<span th:text="${pv.format}">CSV</span>)</h2>
+  <p class="msg erro" role="alert" th:if="${pv.alreadyImported}"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-alert"/></svg>Este mesmo arquivo já foi importado antes. A confirmação será recusada.</p>
+  <ul class="stats"><li><strong th:text="${pv.fresh}">0</strong> novas</li><li><strong th:text="${pv.duplicates}">0</strong> duplicadas (ignoradas)</li><li><strong th:text="${pv.invalid}">0</strong> inválidas (rejeitadas)</li></ul>
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Primeiras linhas da prévia">
+    <table><caption class="sr">Primeiras linhas válidas do arquivo</caption>
+      <thead><tr><th scope="col">Linha</th><th scope="col">Data</th><th scope="col">Descrição</th><th scope="col">Referência</th><th scope="col" class="num">Valor</th></tr></thead>
+      <tbody><tr th:each="r : ${pv.sample}"><td th:text="${r.line}"></td><td th:text="${r.date}"></td><td th:text="${r.description}"></td><td th:text="${r.ref}"></td><td class="num" th:text="${r.amount}"></td></tr></tbody></table>
+  </div>
+  <div th:if="${!#lists.isEmpty(pv.errors)}"><h3>Linhas rejeitadas</h3><ul><li th:each="e : ${pv.errors}">Linha <span th:text="${e.line}"></span>: <span th:text="${e.message}"></span></li></ul></div>
+  <form th:action="@{/app/{o}/importar/confirmar(o=${org})}" method="post" data-loading class="mt">
+    <input type="hidden" name="token" th:value="${token}">
+    <button class="btn" type="submit" th:disabled="${pv.alreadyImported}" data-loading-text="Enviando..."><span class="lbl">Confirmar importação</span></button>
+    <p class="hint">A gravação roda na fila de processamentos; você acompanha o resultado lá.</p>
+  </form>
+</section>
+<section class="card flush mt" aria-labelledby="h-hist">
+  <div class="card-h pad"><h2 id="h-hist">Importações anteriores</h2></div>
+  <div th:if="${#lists.isEmpty(historico)}"><div class="empty"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-upload"/></svg><strong>Nenhuma importação ainda</strong>Os arquivos confirmados aparecem aqui.</div></div>
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Histórico de importações" th:unless="${#lists.isEmpty(historico)}">
+    <table><caption class="sr">Histórico de importações</caption>
+      <thead><tr><th scope="col">Arquivo</th><th scope="col">Formato</th><th scope="col" class="num">Aceitas</th><th scope="col" class="num">Duplicadas</th><th scope="col" class="num">Rejeitadas</th></tr></thead>
+      <tbody><tr th:each="h : ${historico}"><td th:text="${h.fileName}"></td><td th:text="${h.format}"></td><td class="num" th:text="${h.accepted}"></td><td class="num" th:text="${h.duplicates}"></td><td class="num" th:text="${h.rejected}"></td></tr></tbody></table>
+  </div>
+</section>
+</div>
 </body>
 </html>

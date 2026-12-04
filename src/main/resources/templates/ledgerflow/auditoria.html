@@ -1,22 +1,31 @@
 <!DOCTYPE html>
-<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{ledgerflow/layout :: head('Auditoria')}"></head>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org" th:replace="~{ledgerflow/layout :: page('Auditoria', ~{::#pagina})}">
 <body>
-<a class="skip" href="#conteudo">Ir para o conteúdo</a>
-<header th:replace="~{ledgerflow/layout :: topo}"></header>
-<main id="conteudo">
-<div th:replace="~{ledgerflow/layout :: msgs}"></div>
-  <h1>Trilha de auditoria</h1>
-  <p class="muted"><span th:text="${total}">0</span> eventos. Registros não podem ser alterados nem apagados. Página <span th:text="${pg}">1</span> de <span th:text="${pgs}">1</span>.</p>
-  <div class="table-wrap" tabindex="0" role="region" aria-label="Eventos de auditoria">
+<div id="pagina">
+<div class="pagehead"><div><h1>Trilha de auditoria</h1><p>Registros não podem ser alterados nem apagados. Horários em Brasília.</p></div><div class="actions"></div></div>
+<div class="card flush">
+  <form class="filters" method="get" th:action="@{/app/{o}/auditoria(o=${org})}" role="search" aria-label="Filtrar auditoria">
+    <div class="field grow"><label for="f-ator">Pessoa</label><div class="searchbox"><svg class="ico ico-sm" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-search"/></svg><input id="f-ator" name="ator" type="search" maxlength="80" th:value="${ator}" placeholder="E-mail"></div></div>
+    <div class="field"><label for="f-acao">Ação</label><select id="f-acao" name="acao"><option value="">Todas</option><option th:each="a : ${acoes}" th:value="${a}" th:text="${a}" th:selected="${a == acao}"></option></select></div>
+    <div class="field"><label for="f-de">De</label><input id="f-de" name="de" type="date" th:value="${de}"></div><div class="field"><label for="f-ate">Até</label><input id="f-ate" name="ate" type="date" th:value="${ate}"></div>
+    <div class="field"><div class="actions"><button class="btn" type="submit">Filtrar</button><a class="btn-ghost" th:if="${filtrado}" th:href="@{/app/{o}/auditoria(o=${org})}">Limpar</a></div></div>
+  </form>
+  <p class="muted pad" th:if="${total > 0}" role="status"><span th:text="${total}">0</span> eventos<span th:if="${filtrado}"> com os filtros aplicados</span>.</p>
+  <div th:if="${total == 0}"><div class="empty"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-shield"/></svg><strong>Nenhum evento encontrado</strong>Ajuste os filtros.</div></div>
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Eventos de auditoria" th:if="${total > 0}">
     <table><caption class="sr">Eventos de auditoria, do mais recente ao mais antigo</caption>
       <thead><tr><th scope="col">Quando</th><th scope="col">Quem</th><th scope="col">Ação</th><th scope="col">Entidade</th><th scope="col">Detalhes</th></tr></thead>
-      <tbody><tr th:each="e : ${eventos}"><td th:text="${e[0]}"></td><td th:text="${e[1]}"></td><td th:text="${e[2]}"></td><td th:text="${e[3]}"></td><td><code th:text="${e[4]}"></code></td></tr></tbody></table>
+      <tbody><tr th:each="e : ${eventos}"><td th:text="${e[0]}"></td><td th:text="${e[1]}"></td><td><span class="tag" th:text="${e[2]}"></span></td><td th:text="${e[3]}"></td><td><code th:text="${e[4]}"></code></td></tr></tbody></table>
   </div>
-  <nav class="pager" aria-label="Paginação">
-    <a th:if="${pg > 1}" th:href="@{/app/{o}/auditoria(o=${org}, pagina=${pg - 1})}">Anterior</a>
-    <a th:if="${pg < pgs}" th:href="@{/app/{o}/auditoria(o=${org}, pagina=${pg + 1})}">Próxima</a>
-  </nav>
-</main>
+  <nav class="pager" aria-label="Paginação" th:if="${pgs > 1}">
+      <span><span th:text="${total}">0</span> registros, página <span th:text="${pg}">1</span> de <span th:text="${pgs}">1</span></span>
+      <ul>
+        <li th:if="${pg > 1}"><a th:href="@{/app/{o}/auditoria(o=${org}, pagina=${pg - 1}, ator=${ator}, acao=${acao}, de=${de}, ate=${ate})}" rel="prev" aria-label="Página anterior">Anterior</a></li>
+        <li th:each="n : ${paginas}"><a th:if="${n != pg and n > 0}" th:href="@{/app/{o}/auditoria(o=${org}, pagina=${n}, ator=${ator}, acao=${acao}, de=${de}, ate=${ate})}" th:text="${n}" th:attr="aria-label='Página ' + ${n}">1</a><span class="cur" th:if="${n == pg}" aria-current="page" th:text="${n}">1</span><span class="gap" th:if="${n == 0}" aria-hidden="true">…</span></li>
+        <li th:if="${pg < pgs}"><a th:href="@{/app/{o}/auditoria(o=${org}, pagina=${pg + 1}, ator=${ator}, acao=${acao}, de=${de}, ate=${ate})}" rel="next" aria-label="Próxima página">Próxima</a></li>
+      </ul>
+    </nav>
+</div>
+</div>
 </body>
 </html>

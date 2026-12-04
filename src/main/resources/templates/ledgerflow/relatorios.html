@@ -1,22 +1,23 @@
 <!DOCTYPE html>
-<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{ledgerflow/layout :: head('Relatórios')}"></head>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org" th:replace="~{ledgerflow/layout :: page('Relatórios', ~{::#pagina})}">
 <body>
-<a class="skip" href="#conteudo">Ir para o conteúdo</a>
-<header th:replace="~{ledgerflow/layout :: topo}"></header>
-<main id="conteudo">
-<div th:replace="~{ledgerflow/layout :: msgs}"></div>
-  <h1>Balancete</h1>
-  <form class="form inline" method="get" th:action="@{/app/{o}/relatorios(o=${org})}">
-    <label for="ate">Saldos até</label><input id="ate" name="ate" type="date" th:value="${ate}">
-    <button class="btn" type="submit">Atualizar</button>
-    <a class="btn-ghost" th:href="@{/app/{o}/relatorios/balancete.csv(o=${org}, ate=${ate})}">Exportar CSV</a>
+<div id="pagina">
+<div class="pagehead"><div><h1>Relatórios</h1><p>Balancete e razão por conta, com exportação em CSV.</p></div><div class="actions"></div></div>
+<section class="grid shortcuts" aria-label="Relatórios disponíveis">
+  <a class="shortcut" th:href="@{/app/{o}/relatorios/razao-conta(o=${org})}"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-book"/></svg><strong>Razão por conta</strong><span>Movimentos e saldo acumulado de uma conta.</span></a>
+</section>
+<div class="card flush mt">
+  <form class="filters" method="get" th:action="@{/app/{o}/relatorios(o=${org})}" aria-label="Balancete">
+    <div class="field"><label for="ate">Saldos até</label><input id="ate" name="ate" type="date" th:value="${ate}"></div>
+    <div class="field"><div class="actions"><button class="btn" type="submit">Atualizar</button><a class="btn-ghost" th:href="@{/app/{o}/relatorios/balancete.csv(o=${org}, ate=${ate})}"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-download"/></svg>Exportar CSV</a></div></div>
   </form>
+  <div class="card-h pad"><h2>Balancete</h2><span class="muted">Devedor positivo</span></div>
   <div class="table-wrap" tabindex="0" role="region" aria-label="Balancete">
     <table><caption class="sr">Balancete por conta, devedor positivo</caption>
       <thead><tr><th scope="col">Código</th><th scope="col">Conta</th><th scope="col">Tipo</th><th scope="col" class="num">Saldo</th></tr></thead>
       <tbody><tr th:each="c : ${contas}"><td th:text="${c[0]}"></td><td th:text="${c[1]}"></td><td th:text="${c[2]}"></td><td class="num" th:text="${c[3]}"></td></tr></tbody></table>
   </div>
-</main>
+</div>
+</div>
 </body>
 </html>

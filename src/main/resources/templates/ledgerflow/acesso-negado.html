@@ -1,12 +1,8 @@
 <!DOCTYPE html>
-<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{ledgerflow/layout :: head('Acesso negado')}"></head>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org" th:replace="~{ledgerflow/simple :: simple('Acesso negado', ~{::#pagina})}">
 <body>
-<a class="skip" href="#conteudo">Ir para o conteúdo</a>
-<main id="conteudo">
-  <h1>Acesso negado</h1>
-  <p>Você não tem permissão para esta ação.</p>
-  <p><a href="/">Voltar ao início</a></p>
-</main>
+<div id="pagina">
+<div class="card"><div class="empty"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-shield"/></svg><strong>Você não tem permissão para esta ação</strong>Peça a um administrador da organização para ajustar o seu papel, se for o caso.<p class="mt"><a class="btn" href="/">Voltar ao início</a></p></div></div>
+</div>
 </body>
 </html>

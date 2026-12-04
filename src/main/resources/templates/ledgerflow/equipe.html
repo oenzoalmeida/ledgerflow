@@ -1,24 +1,29 @@
 <!DOCTYPE html>
-<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{ledgerflow/layout :: head('Equipe')}"></head>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org" th:replace="~{ledgerflow/layout :: page('Equipe', ~{::#pagina})}">
 <body>
-<a class="skip" href="#conteudo">Ir para o conteúdo</a>
-<header th:replace="~{ledgerflow/layout :: topo}"></header>
-<main id="conteudo">
-<div th:replace="~{ledgerflow/layout :: msgs}"></div>
-  <h1>Equipe</h1>
+<div id="pagina">
+<div class="pagehead"><div><h1>Equipe e permissões</h1><p>Quem acessa esta organização e com qual papel.</p></div><div class="actions"></div></div>
+<details class="note"><summary>O que cada papel pode fazer</summary>
+  <ul><li><strong>Administrador da organização:</strong> tudo, incluindo equipe, plano de contas e configurações.</li><li><strong>Analista:</strong> lança, estorna, importa e concilia.</li><li><strong>Auditor:</strong> somente leitura, inclusive trilha de auditoria.</li></ul></details>
+<div class="card flush mt">
   <div class="table-wrap" tabindex="0" role="region" aria-label="Membros da organização">
     <table><caption class="sr">Membros da organização e seus papéis</caption>
-      <thead><tr><th scope="col">Nome</th><th scope="col">E-mail</th><th scope="col">Papel</th></tr></thead>
-      <tbody><tr th:each="m : ${membros}"><td th:text="${m[0]}"></td><td th:text="${m[1]}"></td><td th:text="${m[2]}"></td></tr></tbody></table>
+      <thead><tr><th scope="col">Nome</th><th scope="col">E-mail</th><th scope="col">Papel</th><th scope="col">Ações</th></tr></thead>
+      <tbody><tr th:each="m : ${membros}"><td th:text="${m[0]}"></td><td th:text="${m[1]}"></td><td><span class="tag info" th:text="${m[2]}"></span></td>
+        <td><form class="inline" th:action="@{/app/{o}/equipe/{u}(o=${org}, u=${m[3]})}" method="post">
+              <label class="sr" th:for="${'p-' + m[3]}">Novo papel de <span th:text="${m[0]}"></span></label>
+              <select th:id="${'p-' + m[3]}" name="papel"><option th:each="p : ${papeis}" th:value="${p[0]}" th:text="${p[1]}" th:selected="${p[0] == m[4]}"></option></select>
+              <button class="btn-sm" type="submit">Alterar</button></form>
+            <form class="inline" th:unless="${m[5]}" th:action="@{/app/{o}/equipe/{u}/remover(o=${org}, u=${m[3]})}" method="post"><button class="btn-sm btn-danger" type="submit" th:attr="aria-label='Remover acesso de ' + ${m[0]}">Remover acesso</button></form></td></tr></tbody></table>
   </div>
-  <h2>Definir papel</h2>
-  <p class="muted">O usuário precisa já existir (criado pelo administrador da plataforma).</p>
-  <form class="form" th:action="@{/app/{o}/equipe(o=${org})}" method="post">
-    <label for="email">E-mail do usuário</label><input id="email" name="email" type="email" required autocomplete="off">
-    <label for="papel">Papel</label><select id="papel" name="papel"><option th:each="p : ${papeis}" th:value="${p[0]}" th:text="${p[1]}"></option></select>
-    <button class="btn" type="submit">Salvar papel</button>
-  </form>
-</main>
+</div>
+<section class="card pad mt" aria-labelledby="h-add"><h2 id="h-add">Incluir pessoa</h2>
+  <p class="muted">A pessoa precisa já ter usuário criado pelo administrador da plataforma.</p>
+  <form class="form wide" th:action="@{/app/{o}/equipe(o=${org})}" method="post" data-loading>
+    <div class="field"><label for="email">E-mail do usuário</label><input id="email" name="email" type="email" required autocomplete="off"></div>
+    <div class="field"><label for="papel">Papel</label><select id="papel" name="papel"><option th:each="p : ${papeis}" th:value="${p[0]}" th:text="${p[1]}"></option></select></div>
+    <div class="field"><button class="btn" type="submit" data-loading-text="Salvando..."><span class="lbl">Salvar papel</span></button></div>
+  </form></section>
+</div>
 </body>
 </html>
