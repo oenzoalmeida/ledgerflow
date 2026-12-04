@@ -30,9 +30,10 @@ public class AccountController {
     static final int MIN_PASSWORD = 12;
     static final Duration RESET_TTL = Duration.ofMinutes(30);
     private static final SecureRandom RNG = new SecureRandom();
-    private final UserStore users; private final PasswordEncoder encoder; private final AuditService audit; private final LoginAttempts attempts;
+    private final UserStore users; private final PasswordEncoder encoder; private final AuditService audit; private final LoginAttempts attempts; private final dev.oenzoalmeida.ledgerflow.config.ClientIp clientIp;
 
-    public AccountController(UserStore users, PasswordEncoder encoder, AuditService audit, LoginAttempts attempts) {
+    public AccountController(UserStore users, PasswordEncoder encoder, AuditService audit, LoginAttempts attempts, dev.oenzoalmeida.ledgerflow.config.ClientIp clientIp) {
+        this.clientIp = clientIp;
         this.users = users; this.encoder = encoder; this.audit = audit; this.attempts = attempts;
     }
 
@@ -86,7 +87,7 @@ public class AccountController {
 
     @PostMapping("/redefinir-senha")
     public String redefinirPost(@RequestParam String token, @RequestParam String nova, @RequestParam String confirma, HttpServletRequest req, Model m) {
-        String key = LoginAttempts.key(req.getRemoteAddr(), "redefinir");
+        String key = LoginAttempts.key(clientIp.resolve(req), "redefinir");
         m.addAttribute("minSenha", MIN_PASSWORD); m.addAttribute("token", token); m.addAttribute("valido", true);
         if (attempts.blocked(key)) { m.addAttribute("erro", "Muitas tentativas seguidas. Aguarde alguns minutos."); m.addAttribute("valido", false); return "ledgerflow/redefinir-senha"; }
         try { checkNew(nova, confirma); }

@@ -30,7 +30,9 @@ public class SecurityConfig {
     @Bean OrgAccess orgAccess(UserStore users) { return new OrgAccess(users); }
     @Bean LoginAttempts loginAttempts() { return new LoginAttempts(5, Duration.ofMinutes(10)); }
 
-    @Bean SecurityFilterChain security(HttpSecurity http, LoginAttempts attempts, UserStore users) throws Exception {
+    @Bean ClientIp clientIp(@org.springframework.beans.factory.annotation.Value("${ledgerflow.proxy.trusted-hops:0}") int hops) { return new ClientIp(hops); }
+
+    @Bean SecurityFilterChain security(HttpSecurity http, LoginAttempts attempts, UserStore users, ClientIp clientIp) throws Exception {
         http.addFilterAfter(new OncePerRequestFilter() {
             /** Sessao so vale enquanto a senha for a mesma do login e a conta estiver ativa (troca ou redefinicao derruba todas). */
             @Override protected boolean shouldNotFilter(HttpServletRequest req) {
@@ -55,7 +57,7 @@ public class SecurityConfig {
         .addFilterBefore(new OncePerRequestFilter() {
             @Override protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain) throws ServletException, IOException {
                 if ("POST".equals(req.getMethod()) && "/login".equals(req.getServletPath())
-                        && attempts.blocked(LoginAttempts.key(req.getRemoteAddr(), req.getParameter("email")))) {
+                        && attempts.blocked(LoginAttempts.key(clientIp.resolve(req), req.getParameter("email")))) {
                     res.sendRedirect("/login?limite");
                     return;
                 }
@@ -69,11 +71,11 @@ public class SecurityConfig {
             .formLogin(f -> f.loginPage("/login").loginProcessingUrl("/login")
                 .usernameParameter("email").passwordParameter("senha")
                 .successHandler((req, res, auth) -> {
-                    attempts.clear(LoginAttempts.key(req.getRemoteAddr(), req.getParameter("email")));
+                    attempts.clear(LoginAttempts.key(clientIp.resolve(req), req.getParameter("email")));
                     res.sendRedirect("/");
                 })
                 .failureHandler((req, res, ex) -> {
-                    attempts.fail(LoginAttempts.key(req.getRemoteAddr(), req.getParameter("email")));
+                    attempts.fail(LoginAttempts.key(clientIp.resolve(req), req.getParameter("email")));
                     res.sendRedirect("/login?erro");
                 }))
             .logout(l -> l.logoutUrl("/logout").logoutSuccessUrl("/login?saiu").invalidateHttpSession(true).deleteCookies("JSESSIONID"))
