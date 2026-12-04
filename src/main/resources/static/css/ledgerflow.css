@@ -256,3 +256,10 @@ form.inline select{min-width:0;max-width:14rem}
 .hint{font-size:.8125rem;color:var(--slate);margin:0}
 details.note{background:var(--blue-bg);border:1px solid #C5D9E6;border-radius:var(--r);padding:var(--sp3) var(--sp5)}
 details.note summary{cursor:pointer;font-weight:600;color:var(--navy)}
+form.inline{flex-wrap:wrap}
+td form.inline select{max-width:100%}
+.content,.main{min-width:0}
+.content>*{min-width:0;max-width:100%}
+.card{min-width:0;max-width:100%}
+.table-wrap{max-width:100%;overflow-x:auto}
+.table-wrap{position:relative}
