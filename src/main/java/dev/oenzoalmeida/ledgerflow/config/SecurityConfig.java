@@ -30,7 +30,8 @@ public class SecurityConfig {
     @Bean OrgAccess orgAccess(UserStore users) { return new OrgAccess(users); }
     @Bean LoginAttempts loginAttempts() { return new LoginAttempts(5, Duration.ofMinutes(10)); }
 
-    @Bean ClientIp clientIp(@org.springframework.beans.factory.annotation.Value("${ledgerflow.proxy.trusted-hops:0}") int hops) { return new ClientIp(hops); }
+    @Bean ClientIp clientIp(@org.springframework.beans.factory.annotation.Value("${ledgerflow.proxy.trusted-hops:0}") int hops,
+                           @org.springframework.beans.factory.annotation.Value("${ledgerflow.proxy.header:X-Forwarded-For}") String header) { return new ClientIp(hops, header); }
 
     @Bean SecurityFilterChain security(HttpSecurity http, LoginAttempts attempts, UserStore users, ClientIp clientIp) throws Exception {
         http.addFilterAfter(new OncePerRequestFilter() {
