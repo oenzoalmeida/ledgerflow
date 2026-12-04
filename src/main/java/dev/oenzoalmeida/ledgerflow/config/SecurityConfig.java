@@ -42,7 +42,7 @@ public class SecurityConfig {
             }
         }, UsernamePasswordAuthenticationFilter.class)
             .authorizeHttpRequests(a -> a
-                .requestMatchers("/login", "/css/**", "/js/**", "/fonts/**", "/img/**", "/favicon.svg", "/error", "/robots.txt").permitAll()
+                .requestMatchers("/login", "/redefinir-senha", "/css/**", "/js/**", "/fonts/**", "/img/**", "/favicon.svg", "/error", "/robots.txt").permitAll()
                 .requestMatchers("/plataforma/**").hasRole("PLATFORM_ADMIN")
                 .anyRequest().authenticated())
             .formLogin(f -> f.loginPage("/login").loginProcessingUrl("/login")

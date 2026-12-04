@@ -30,7 +30,7 @@ public class DemoSeeder implements ApplicationRunner {
     @Override public void run(ApplicationArguments args) {
         if (password.length() < 12) throw new IllegalStateException("LEDGERFLOW_DEMO_PASSWORD precisa ter ao menos 12 caracteres");
         if (users.find("admin@demo.test").isPresent()) return;
-        long org = jdbc.sql("INSERT INTO organizations(name) VALUES ('Padaria Exemplo Ltda (demo)') RETURNING id").query(Long.class).single();
+        long org = jdbc.sql("INSERT INTO organizations(name) VALUES ('Nexo Serviços Ltda (demo)') RETURNING id").query(Long.class).single();
         String h = enc.encode(password);
         long admin = users.create("admin@demo.test", "Marina Admin", h, false);
         long analyst = users.create("analista@demo.test", "Caio Analista", h, false);
@@ -41,19 +41,35 @@ public class DemoSeeder implements ApplicationRunner {
         users.setMembership(auditor, org, Role.AUDITOR);
         long banco = acc(org, "1.1.01", "Banco Conta Movimento", "ASSET", true);
         long caixa = acc(org, "1.1.02", "Caixa", "ASSET", false);
+        long cli = acc(org, "1.1.03", "Clientes a Receber", "ASSET", false);
+        long forn = acc(org, "2.1.01", "Fornecedores a Pagar", "LIABILITY", false);
+        long imp = acc(org, "2.1.02", "Impostos a Recolher", "LIABILITY", false);
         long cap = acc(org, "3.1.01", "Capital Social", "EQUITY", false);
-        long rec = acc(org, "4.1.01", "Receita de Vendas", "REVENUE", false);
-        long alug = acc(org, "5.1.01", "Aluguel", "EXPENSE", false);
-        long forn = acc(org, "5.1.02", "Fornecedores", "EXPENSE", false);
+        long contratos = acc(org, "4.1.01", "Receita de Contratos de Consultoria", "REVENUE", false);
+        long assin = acc(org, "4.1.02", "Receita de Assinaturas de Software", "REVENUE", false);
+        long folha = acc(org, "5.1.01", "Folha de Pagamento", "EXPENSE", false);
+        long alug = acc(org, "5.1.02", "Aluguel do Escritório", "EXPENSE", false);
+        long soft = acc(org, "5.1.03", "Licenças de Software e Nuvem", "EXPENSE", false);
+        acc(org, "5.1.04", "Tarifas Bancárias", "EXPENSE", false);
         LocalDate d = LocalDate.of(2026, 11, 3);
-        post(org, "d1", d, "Aporte inicial", "APORTE1", banco, cap, "50000.00");
-        post(org, "d2", d.plusDays(2), "Vendas da semana", "VENDA-45", banco, rec, "8420.50");
-        post(org, "d3", d.plusDays(5), "Aluguel de novembro", "ALUG-11", alug, banco, "3200.00");
-        post(org, "d4", d.plusDays(7), "Compra de farinha", "NF-1187", forn, banco, "1875.30");
-        post(org, "d5", d.plusDays(9), "Venda balcão", "VENDA-46", caixa, rec, "640.00");
-        bank(org, d, "APORTE1", "TED Aporte inicial", "50000.00");
-        bank(org, d.plusDays(2), "VENDA-45", "Crédito vendas cartão", "8420.50");
-        bank(org, d.plusDays(5), "ALUG-11", "PIX aluguel", "-3200.00");
+        post(org, "d1", d, "Aporte inicial dos sócios", "APORTE1", banco, cap, "80000.00");
+        post(org, "d2", d.plusDays(2), "Contrato de consultoria, fatura 2026-045", "FAT-045", banco, contratos, "18500.00");
+        post(org, "d3", d.plusDays(4), "Assinaturas de software de outubro", "ASS-10", banco, assin, "7200.00");
+        post(org, "d4", d.plusDays(5), "Aluguel do escritório de novembro", "ALUG-11", alug, banco, "4200.00");
+        post(org, "d5", d.plusDays(7), "Licenças de nuvem, nota 1187", "NF-1187", soft, forn, "2350.30");
+        post(org, "d6", d.plusDays(9), "Contrato de consultoria, fatura 2026-046 (a receber)", "FAT-046", cli, contratos, "12400.00");
+        ledger.post(org, "d7", d.plusDays(10), "Folha de novembro com retenções", "FOLHA-11", List.of(
+                new Line(folha, Side.D, Money.of("9800.00")),
+                new Line(imp, Side.C, Money.of("1470.00")),
+                new Line(banco, Side.C, Money.of("8330.00"))));
+        post(org, "d8", d.plusDays(12), "Pagamento da nota 1187", "PG-1187", forn, banco, "2350.30");
+        post(org, "d9", d.plusDays(14), "Recebimento em caixa de curso presencial", "CURSO-03", caixa, assin, "900.00");
+        bank(org, d, "APORTE1", "TED aporte inicial", "80000.00");
+        bank(org, d.plusDays(2), "FAT-045", "Crédito fatura 2026-045", "18500.00");
+        bank(org, d.plusDays(4), "ASS-10", "Crédito assinaturas", "7200.00");
+        bank(org, d.plusDays(5), "ALUG-11", "PIX aluguel do escritório", "-4200.00");
+        bank(org, d.plusDays(10), "FOLHA-11", "Pagamento da folha", "-8330.00");
+        bank(org, d.plusDays(12), "PG-1187", "TED fornecedor nuvem", "-2350.30");
         bank(org, d.plusDays(8), "TARIFA-11", "Tarifa bancária", "-49.90");
     }
 

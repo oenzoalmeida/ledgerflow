@@ -303,3 +303,5 @@ html:not(.js) .close-nav{display:none}
 .tabs a[aria-current=page]{color:var(--navy);border-bottom-color:#1B7F67}
 .statement tbody th[scope=rowgroup]{background:var(--line-2);color:var(--navy);text-align:left}
 .statement .total td,.statement .total th{font-weight:700}
+td form.inline{display:flex;flex-wrap:wrap;gap:var(--sp2);align-items:center;margin:0 0 var(--sp2)}
+td form.inline input[type=text],td form.inline input[type=email]{min-width:11rem}

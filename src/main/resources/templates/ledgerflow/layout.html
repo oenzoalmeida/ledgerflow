@@ -61,6 +61,7 @@
         <button type="button" class="icon-btn" id="user-menu-btn" aria-haspopup="true" aria-expanded="false" aria-controls="user-menu"><span class="avatar" aria-hidden="true" th:text="${#strings.substring(usuario,0,1)}">U</span><span class="sr">Menu do usuário</span><svg class="ico ico-sm" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-chevron-down"/></svg></button>
         <div class="panel" id="user-menu" hidden>
           <div class="who"><strong th:text="${usuario}">Usuário</strong><span class="muted" th:text="${papel}">Papel</span></div>
+          <a th:href="@{/conta}"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-user"/></svg>Minha conta e senha</a>
           <a th:href="@{/}"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-building"/></svg>Minhas organizações</a>
           <a th:href="@{/plataforma}" th:if="${platformAdmin}"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-settings"/></svg>Administração da plataforma</a>
           <form th:action="@{/logout}" method="post"><button type="submit"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-logout"/></svg>Sair</button></form>

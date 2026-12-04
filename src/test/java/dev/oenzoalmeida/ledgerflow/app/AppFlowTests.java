@@ -40,7 +40,7 @@ class AppFlowTests {
     @Autowired JdbcClient jdbc;
     @Autowired dev.oenzoalmeida.ledgerflow.jobs.JobService jobs;
 
-    long org() { return jdbc.sql("SELECT id FROM organizations WHERE name LIKE 'Padaria%'").query(Long.class).single(); }
+    long org() { return jdbc.sql("SELECT id FROM organizations WHERE name LIKE 'Nexo%'").query(Long.class).single(); }
 
     MockHttpSession login(String email) throws Exception {
         MvcResult r = mvc.perform(post("/login").with(csrf()).param("email", email).param("senha", PW)).andReturn();

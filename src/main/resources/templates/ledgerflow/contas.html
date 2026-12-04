@@ -7,12 +7,15 @@
   <div th:if="${#lists.isEmpty(contas)}"><div class="empty"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-list"/></svg><strong>Nenhuma conta cadastrada</strong>Crie a primeira conta abaixo.</div></div>
   <div class="table-wrap" tabindex="0" role="region" aria-label="Plano de contas" th:unless="${#lists.isEmpty(contas)}">
     <table><caption class="sr">Plano de contas</caption>
-      <thead><tr><th scope="col">Código</th><th scope="col">Conta</th><th scope="col">Tipo</th><th scope="col">Bancária</th><th scope="col" class="num">Lançamentos</th><th scope="col" class="num">Saldo</th><th scope="col">Ação</th></tr></thead>
-      <tbody><tr th:each="c : ${contas}">
+      <thead><tr><th scope="col">Código</th><th scope="col">Conta</th><th scope="col">Tipo</th><th scope="col">Situação</th><th scope="col" class="num">Lançamentos</th><th scope="col" class="num">Saldo</th><th scope="col">Ações</th></tr></thead>
+      <tbody><tr th:each="c : ${contas}" th:classappend="${c[8]} ? '' : 'inactive'">
         <td th:text="${c[1]}"></td><td th:text="${c[2]}"></td><td th:text="${c[3]}"></td>
-        <td><span class="tag info" th:if="${c[4]}">Conta bancária</span><span class="muted" th:unless="${c[4]}">Não</span></td>
+        <td><span class="tag ok" th:if="${c[8]}">Ativa</span><span class="tag off" th:unless="${c[8]}">Inativa</span> <span class="tag info" th:if="${c[4]}">Conta bancária</span></td>
         <td class="num" th:text="${c[6]}"></td><td class="num" th:text="${c[5]}"></td>
-        <td><a class="btn-sm" th:href="@{/app/{o}/relatorios/razao-conta(o=${org}, conta=${c[0]})}" th:attr="aria-label='Ver razão da conta ' + ${c[1]}">Razão</a></td></tr></tbody>
+        <td class="actions-cell" th:if="${podeAdmin}"><a class="btn-sm" th:href="@{/app/{o}/relatorios/razao-conta(o=${org}, conta=${c[0]})}" th:attr="aria-label='Ver razão da conta ' + ${c[1]}">Razão</a>
+          <form th:action="@{/app/{o}/contas/{i}/situacao(o=${org}, i=${c[0]})}" method="post" th:if="${c[8] ? c[9] : true}"><input type="hidden" name="ativa" th:value="${!c[8]}"><button class="btn-sm" type="submit" th:text="${c[8] ? 'Inativar' : 'Reativar'}" th:attr="aria-label=(${c[8]} ? 'Inativar a conta ' : 'Reativar a conta ') + ${c[1]}">Inativar</button></form>
+          <span class="muted" th:if="${c[8] and !c[9]}">Saldo diferente de zero</span></td>
+        <td th:unless="${podeAdmin}"><a class="btn-sm" th:href="@{/app/{o}/relatorios/razao-conta(o=${org}, conta=${c[0]})}" th:attr="aria-label='Ver razão da conta ' + ${c[1]}">Razão</a></td></tr></tbody>
     </table>
   </div>
 </div>

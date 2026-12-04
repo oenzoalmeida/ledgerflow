@@ -4,6 +4,8 @@ import dev.oenzoalmeida.ledgerflow.audit.AuditService;
 import dev.oenzoalmeida.ledgerflow.auth.*;
 import java.util.Map;
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -19,10 +21,67 @@ public class AdminController extends OrgController {
     private final AuditService audit;
     private final JdbcClient jdbc;
     private final PasswordEncoder encoder;
+    private final AccountController account;
 
-    public AdminController(OrgAccess access, LedgerReadService read, UserStore users, AuditService audit, JdbcClient jdbc, PasswordEncoder encoder) {
+    public AdminController(OrgAccess access, LedgerReadService read, UserStore users, AuditService audit, JdbcClient jdbc, PasswordEncoder encoder, AccountController account) {
         super(access, read);
-        this.users = users; this.audit = audit; this.jdbc = jdbc; this.encoder = encoder;
+        this.users = users; this.audit = audit; this.jdbc = jdbc; this.encoder = encoder; this.account = account;
+    }
+
+    /** Administrador da organizacao so mexe em quem e membro e nao e administrador da plataforma. */
+    private AppUser managedMember(long org, long uid) {
+        users.memberRole(uid, org).orElseThrow(() -> new IllegalArgumentException("a pessoa não faz parte desta organização"));
+        var t = users.findById(uid).orElseThrow(() -> new IllegalArgumentException("usuário não encontrado"));
+        if (t.platformAdmin()) throw new IllegalArgumentException("contas da plataforma são gerenciadas pela administração da plataforma");
+        return t;
+    }
+
+    @PostMapping("/app/{org}/equipe/{uid}/nome")
+    public String nomeMembro(@AuthenticationPrincipal AppUser u, @PathVariable long org, @PathVariable long uid, @RequestParam String nome, RedirectAttributes ra) {
+        access.require(u, org, Perm.ADMIN);
+        try {
+            managedMember(org, uid);
+            if (nome.isBlank() || nome.trim().length() > 120) throw new IllegalArgumentException("o nome precisa ter de 1 a 120 caracteres");
+            users.updateName(uid, nome);
+            audit.record(org, u.email(), "EQUIPE_NOME", "membership", uid, Map.of());
+            ra.addFlashAttribute("ok", "Nome atualizado.");
+        } catch (IllegalArgumentException e) { ra.addFlashAttribute("erro", "Não foi possível: " + e.getMessage() + "."); }
+        return "redirect:/app/" + org + "/equipe";
+    }
+
+    @PostMapping("/app/{org}/equipe/{uid}/redefinir")
+    public String redefinirMembro(@AuthenticationPrincipal AppUser u, @PathVariable long org, @PathVariable long uid, jakarta.servlet.http.HttpServletRequest req, RedirectAttributes ra) {
+        access.require(u, org, Perm.ADMIN);
+        try {
+            var t = managedMember(org, uid);
+            ra.addFlashAttribute("link", account.issue(uid, u.id(), req)); ra.addFlashAttribute("linkPara", t.name());
+            audit.record(org, u.email(), "SENHA_LINK", "membership", uid, Map.of());
+            ra.addFlashAttribute("ok", "Link gerado. Ele vale por 30 minutos, funciona uma vez e não será mostrado de novo.");
+        } catch (IllegalArgumentException e) { ra.addFlashAttribute("erro", "Não foi possível: " + e.getMessage() + "."); }
+        return "redirect:/app/" + org + "/equipe";
+    }
+
+    @PostMapping("/plataforma/usuarios/{uid}/redefinir")
+    public String redefinirPlataforma(@AuthenticationPrincipal AppUser u, @PathVariable long uid, jakarta.servlet.http.HttpServletRequest req, RedirectAttributes ra) {
+        var t = users.findById(uid).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        ra.addFlashAttribute("link", account.issue(uid, u.id(), req)); ra.addFlashAttribute("linkPara", t.name());
+        ra.addFlashAttribute("ok", "Link gerado. Ele vale por 30 minutos, funciona uma vez e não será mostrado de novo.");
+        return "redirect:/plataforma";
+    }
+
+    @PostMapping("/plataforma/usuarios/{uid}")
+    public String editarUsuario(@AuthenticationPrincipal AppUser u, @PathVariable long uid, @RequestParam String nome, @RequestParam String email, @RequestParam(required = false) String ativo, RedirectAttributes ra) {
+        users.findById(uid).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        try {
+            if (!email.matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+") || email.length() > 160) throw new IllegalArgumentException("e-mail inválido");
+            if (nome.isBlank() || nome.trim().length() > 120) throw new IllegalArgumentException("o nome precisa ter de 1 a 120 caracteres");
+            boolean a = ativo != null;
+            if (uid == u.id() && !a) throw new IllegalArgumentException("você não pode desativar a própria conta");
+            users.updateProfile(uid, nome, email, a);
+            ra.addFlashAttribute("ok", "Usuário atualizado.");
+        } catch (DuplicateKeyException e) { ra.addFlashAttribute("erro", "Esse e-mail já está em uso.");
+        } catch (IllegalArgumentException e) { ra.addFlashAttribute("erro", "Não foi possível: " + e.getMessage() + "."); }
+        return "redirect:/plataforma";
     }
 
     @GetMapping("/app/{org}/equipe")
@@ -78,7 +137,7 @@ public class AdminController extends OrgController {
     public String plataforma(@AuthenticationPrincipal AppUser u, Model m) {
         m.addAttribute("usuario", u.name());
         m.addAttribute("orgs", jdbc.sql("SELECT o.id, o.name, (SELECT count(*) FROM memberships m WHERE m.organization_id=o.id) FROM organizations o ORDER BY o.name").query((rs, n) -> new Object[] { rs.getLong(1), rs.getString(2), rs.getLong(3) }).list());
-        m.addAttribute("usuarios", jdbc.sql("SELECT u.email, u.name, u.platform_admin, (SELECT count(*) FROM memberships m WHERE m.user_id=u.id) FROM app_users u ORDER BY u.name").query((rs, n) -> new Object[] { rs.getString(1), rs.getString(2), rs.getBoolean(3), rs.getLong(4) }).list());
+        m.addAttribute("usuarios", jdbc.sql("SELECT u.email, u.name, u.platform_admin, (SELECT count(*) FROM memberships m WHERE m.user_id=u.id), u.id, u.active FROM app_users u ORDER BY u.name").query((rs, n) -> new Object[] { rs.getString(1), rs.getString(2), rs.getBoolean(3), rs.getLong(4), rs.getLong(5), rs.getBoolean(6) }).list());
         m.addAttribute("papeis", java.util.Arrays.stream(Role.values()).map(r -> new Object[] { r.name(), r.label() }).toList());
         return "ledgerflow/plataforma";
     }

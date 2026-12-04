@@ -169,9 +169,9 @@ public class ReportController extends OrgController {
                             @RequestParam(required = false) String acao, @RequestParam(required = false) String de, @RequestParam(required = false) String ate, Model m) {
         ctx(u, org, Perm.READ, m, "auditoria");
         var pg = q.audit(org, ator, acao, LedgerController.date(de), LedgerController.date(ate), pagina, 25);
-        m.addAttribute("eventos", pg.rows().stream().map(e -> new Object[] { e.at(), e.actor(), e.action(), e.entity(), e.details() }).toList());
+        m.addAttribute("eventos", pg.rows().stream().map(e -> new Object[] { e.at(), e.actor(), AuditLabels.action(e.action()), AuditLabels.entity(e.entity()), AuditLabels.details(e.details()) }).toList());
         m.addAttribute("pg", pg.page()); m.addAttribute("pgs", pg.pages()); m.addAttribute("total", pg.total()); m.addAttribute("paginas", Queries.pageWindow(pg.page(), pg.pages()));
-        m.addAttribute("ator", ator); m.addAttribute("acao", acao); m.addAttribute("de", de); m.addAttribute("ate", ate); m.addAttribute("acoes", q.auditActions(org));
+        m.addAttribute("ator", ator); m.addAttribute("acao", acao); m.addAttribute("de", de); m.addAttribute("ate", ate); m.addAttribute("acoes", q.auditActions(org).stream().map(a -> new String[] { a, AuditLabels.action(a) }).toList());
         m.addAttribute("filtrado", (ator != null && !ator.isBlank()) || (acao != null && !acao.isBlank()) || (de != null && !de.isBlank()) || (ate != null && !ate.isBlank()));
         return "ledgerflow/auditoria";
     }

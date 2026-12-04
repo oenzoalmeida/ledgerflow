@@ -31,6 +31,7 @@
       <p class="lead">Acesse com o e-mail e a senha da sua conta.</p>
       <p class="msg erro" role="alert" th:if="${param.erro}"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-alert"/></svg><span>E-mail ou senha incorretos. Confira os dados e tente de novo.</span></p>
       <p class="msg aviso" role="alert" th:if="${param.limite}"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-alert"/></svg><span>Muitas tentativas seguidas. Aguarde alguns minutos antes de tentar de novo.</span></p>
+      <p class="msg ok" role="status" th:if="${param.senhaAlterada}"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-check"/></svg><span>Senha alterada. Entre com a nova senha.</span></p>
       <p class="msg ok" role="status" th:if="${param.saiu}"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-check"/></svg><span>Você saiu da sua conta.</span></p>
       <form class="form" th:action="@{/login}" method="post" data-loading>
         <div class="field"><label for="email">E-mail</label>
@@ -40,6 +41,7 @@
             <button type="button" data-pw="senha" aria-label="Mostrar senha" aria-pressed="false"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-eye"/></svg></button></div></div>
         <button class="btn" type="submit" data-loading-text="Entrando..."><span class="lbl">Entrar</span></button>
       </form>
+      <p class="muted">Esqueceu a senha? O LedgerFlow não envia e-mails. Peça a um administrador da sua organização (ou da plataforma) um link de redefinição de uso único.</p>
       <p class="demo-note"><svg class="ico ico-sm" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-info"/></svg><span>Sistema de demonstração. Use apenas dados fictícios: nenhum dinheiro real é movimentado.</span></p>
     </div>
   </main>

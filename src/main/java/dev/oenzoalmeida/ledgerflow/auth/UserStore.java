@@ -60,4 +60,30 @@ public class UserStore implements UserDetailsService {
     }
 
     public java.util.Optional<Role> memberRole(long userId, long orgId) { return roleIn(userId, orgId); }
+
+    public Optional<AppUser> findById(long id) {
+        return jdbc.sql("SELECT id, email, name, password_hash, active, platform_admin FROM app_users WHERE id=:i").param("i", id)
+                .query((rs, n) -> new AppUser(rs.getLong(1), rs.getString(2), rs.getString(3), rs.getString(4), rs.getBoolean(5), rs.getBoolean(6))).optional();
+    }
+    public void updatePassword(long userId, String hash) {
+        jdbc.sql("UPDATE app_users SET password_hash=:h, password_changed_at=now() WHERE id=:i").param("h", hash).param("i", userId).update();
+        jdbc.sql("UPDATE password_resets SET used_at=now() WHERE user_id=:i AND used_at IS NULL").param("i", userId).update();
+    }
+    public void updateName(long userId, String name) { jdbc.sql("UPDATE app_users SET name=:n WHERE id=:i").param("n", name.trim()).param("i", userId).update(); }
+    public void updateProfile(long userId, String name, String email, boolean active) {
+        jdbc.sql("UPDATE app_users SET name=:n, email=:e, active=:a WHERE id=:i").param("n", name.trim()).param("e", email.trim()).param("a", active).param("i", userId).update();
+    }
+    /** Guarda so o hash do token. Links anteriores ainda nao usados deixam de valer. */
+    public void issueReset(long userId, long createdBy, String tokenHash, java.time.Duration ttl) {
+        jdbc.sql("UPDATE password_resets SET used_at=now() WHERE user_id=:u AND used_at IS NULL").param("u", userId).update();
+        jdbc.sql("INSERT INTO password_resets(user_id, token_hash, created_by, expires_at) VALUES (:u,:h,:c, now() + make_interval(secs => :s))")
+                .param("u", userId).param("h", tokenHash).param("c", createdBy).param("s", (double) ttl.toSeconds()).update();
+    }
+    public Optional<Long> resetOwner(String tokenHash) {
+        return jdbc.sql("SELECT user_id FROM password_resets WHERE token_hash=:h AND used_at IS NULL AND expires_at > now()").param("h", tokenHash).query(Long.class).optional();
+    }
+    /** Consome o token de forma atomica: so um uso valido. */
+    public Optional<Long> consumeReset(String tokenHash) {
+        return jdbc.sql("UPDATE password_resets SET used_at=now() WHERE token_hash=:h AND used_at IS NULL AND expires_at > now() RETURNING user_id").param("h", tokenHash).query(Long.class).optional();
+    }
 }
