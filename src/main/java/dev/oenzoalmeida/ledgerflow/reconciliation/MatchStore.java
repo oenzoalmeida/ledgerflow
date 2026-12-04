@@ -2,7 +2,7 @@ package dev.oenzoalmeida.ledgerflow.reconciliation;
 
 import dev.oenzoalmeida.ledgerflow.ledger.LedgerException;
 import javax.sql.DataSource;
-import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 /**
@@ -21,9 +21,10 @@ public class MatchStore {
                     .param("o", org).param("b", bankTxId).param("e", entryId).param("s", status)
                     .param("sc", java.math.BigDecimal.valueOf(score).setScale(3, java.math.RoundingMode.HALF_EVEN)).update();
             return n == 1;
-        } catch (DataIntegrityViolationException e) {
-            String m = String.valueOf(e.getMostSpecificCause().getMessage());
-            if (m.contains("foreign key")) throw new LedgerException(LedgerException.Kind.NOT_FOUND, "transacao ou lancamento de outra organizacao ou inexistente");
+        } catch (DataAccessException e) {
+            String state = e.getMostSpecificCause() instanceof java.sql.SQLException se ? se.getSQLState() : null;
+            if ("23503".equals(state)) throw new LedgerException(LedgerException.Kind.NOT_FOUND, "transacao ou lancamento de outra organizacao ou inexistente");
+            if ("P0006".equals(state)) throw new LedgerException(LedgerException.Kind.INVALID, "valores diferentes: o banco recusa conciliar valores que nao batem");
             throw new LedgerException(LedgerException.Kind.INVALID, "erro de persistencia");
         }
     }

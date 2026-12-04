@@ -34,7 +34,7 @@ class LedgerPostgresTests {
         matches = new MatchStore(ds);
         orgA = insert("INSERT INTO organizations(name) VALUES ('Org A ficticia') RETURNING id");
         orgB = insert("INSERT INTO organizations(name) VALUES ('Org B ficticia') RETURNING id");
-        cashA = insert("INSERT INTO accounts(organization_id, code, name, type) VALUES (" + orgA + ",'1.1','Caixa','ASSET') RETURNING id");
+        cashA = insert("INSERT INTO accounts(organization_id, code, name, type, bank_account) VALUES (" + orgA + ",'1.1','Caixa','ASSET',true) RETURNING id");
         revA = insert("INSERT INTO accounts(organization_id, code, name, type) VALUES (" + orgA + ",'4.1','Receita','REVENUE') RETURNING id");
         cashB = insert("INSERT INTO accounts(organization_id, code, name, type) VALUES (" + orgB + ",'1.1','Caixa','ASSET') RETURNING id");
     }

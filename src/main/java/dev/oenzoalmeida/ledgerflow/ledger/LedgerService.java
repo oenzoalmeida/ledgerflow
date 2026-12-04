@@ -20,6 +20,7 @@ public class LedgerService {
     public record Line(long accountId, Side side, Money amount) {}
     public record Posted(long entryId, boolean replayed) {}
 
+    public static final int MAX_LINES = 50;
     private final DataSource ds;
 
     public LedgerService(DataSource ds) { this.ds = ds; }
@@ -97,6 +98,9 @@ public class LedgerService {
 
     static void validate(List<Line> lines) {
         if (lines == null || lines.size() < 2) throw new LedgerException(LedgerException.Kind.INVALID, "lancamento exige ao menos duas linhas");
+        if (lines.size() > MAX_LINES) throw new LedgerException(LedgerException.Kind.INVALID, "lancamento aceita no maximo " + MAX_LINES + " linhas");
+        if (lines.stream().map(Line::accountId).distinct().count() < 2) throw new LedgerException(LedgerException.Kind.INVALID, "lancamento exige ao menos duas contas diferentes");
+        if (lines.stream().noneMatch(l -> l.side() == Side.D) || lines.stream().noneMatch(l -> l.side() == Side.C)) throw new LedgerException(LedgerException.Kind.INVALID, "lancamento exige ao menos um debito e um credito");
         Money d = Money.ZERO, cr = Money.ZERO;
         for (Line l : lines) {
             if (l.amount() == null || !l.amount().isPositive()) throw new LedgerException(LedgerException.Kind.INVALID, "valor da linha deve ser positivo");
@@ -144,9 +148,19 @@ public class LedgerService {
         return out;
     }
 
+    private static String firstLine(String m) {
+        if (m == null) return "";
+        int i = m.indexOf('\n');
+        String l = (i < 0 ? m : m.substring(0, i)).replace("ERROR:", "").trim();
+        return l.length() > 120 ? l.substring(0, 120) : l;
+    }
+
     static LedgerException translate(SQLException e) {
         String state = e.getSQLState();
         if ("P0002".equals(state)) return new LedgerException(LedgerException.Kind.UNBALANCED, "lancamento desbalanceado");
+        if ("P0003".equals(state)) return new LedgerException(LedgerException.Kind.INVALID, "conta inativa: novos lancamentos nao sao permitidos");
+        if ("P0004".equals(state)) return new LedgerException(LedgerException.Kind.INVALID, "estorno invalido: " + firstLine(e.getMessage()));
+        if ("23514".equals(state)) return new LedgerException(LedgerException.Kind.INVALID, "valor ou data fora do intervalo permitido");
         if ("23503".equals(state)) return new LedgerException(LedgerException.Kind.NOT_FOUND, "conta ou lancamento de outra organizacao ou inexistente");
         return new LedgerException(LedgerException.Kind.INVALID, "erro de persistencia (" + state + ")");
     }
