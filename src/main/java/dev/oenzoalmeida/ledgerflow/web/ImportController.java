@@ -67,10 +67,13 @@ public class ImportController extends OrgController {
             // A importacao grava milhares de linhas: vai para a fila persistente. A chave por conteudo impede processar o mesmo arquivo duas vezes.
             String key = "import-" + java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(p.bytes()));
             String params = dev.oenzoalmeida.ledgerflow.audit.AuditService.json(java.util.Map.of("arquivo", p.fileName().length() > 80 ? p.fileName().substring(0, 80) : p.fileName()));
-            var q = jobs.enqueue(org, dev.oenzoalmeida.ledgerflow.jobs.JobService.Kind.IMPORT_STATEMENT, key, u.email(), params, p.bytes(), 3);
+            var q = jobs.enqueue(org, dev.oenzoalmeida.ledgerflow.jobs.JobService.Kind.IMPORT_STATEMENT, key, u.email(), params, p.bytes(), 3, dev.oenzoalmeida.ledgerflow.jobs.JobService.fingerprint(dev.oenzoalmeida.ledgerflow.jobs.JobService.Kind.IMPORT_STATEMENT, "", p.bytes()));
             worker.kick();
             ra.addFlashAttribute("ok", q.created() ? "Importação enfileirada. Acompanhe o andamento em Processamentos." : "Este arquivo já foi enviado para processamento. Veja o resultado em Processamentos.");
             return "redirect:/app/" + org + "/processamentos";
+        } catch (dev.oenzoalmeida.ledgerflow.jobs.JobService.IdempotencyConflictException e) {
+            ra.addFlashAttribute("erro", "Esta chave de envio já foi usada com outro conteúdo. Envie o arquivo de novo.");
+            return "redirect:/app/" + org + "/importar";
         } catch (java.security.NoSuchAlgorithmException e) {
             throw new IllegalStateException(e);
         }

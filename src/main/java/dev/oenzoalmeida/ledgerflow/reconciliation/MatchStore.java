@@ -1,28 +1,30 @@
 package dev.oenzoalmeida.ledgerflow.reconciliation;
 
 import dev.oenzoalmeida.ledgerflow.ledger.LedgerException;
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.SQLException;
 import javax.sql.DataSource;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.jdbc.core.simple.JdbcClient;
 
-/** Persistencia de pares conciliados. As constraints UNIQUE arbitram concorrencia: ninguem concilia duas vezes. */
+/**
+ * Persistencia de pares conciliados. As constraints UNIQUE arbitram concorrencia: ninguem concilia duas vezes.
+ * Usa ON CONFLICT DO NOTHING, entao participa de uma transacao externa (ex.: a confirmacao de um job) sem aborta-la.
+ */
 public class MatchStore {
-    private final DataSource ds;
-    public MatchStore(DataSource ds) { this.ds = ds; }
+    private final JdbcClient jdbc;
+    public MatchStore(DataSource ds) { this.jdbc = JdbcClient.create(ds); }
+    public MatchStore(JdbcClient jdbc) { this.jdbc = jdbc; }
 
     /** @return true se confirmou; false se a transacao ou o lancamento ja estavam conciliados. */
     public boolean confirm(long org, long bankTxId, long entryId, String status, double score) {
-        String sql = "INSERT INTO reconciliation_matches(organization_id, bank_transaction_id, journal_entry_id, status, score) VALUES (?,?,?,?,?)";
-        try (Connection c = ds.getConnection(); PreparedStatement ps = c.prepareStatement(sql)) {
-            ps.setLong(1, org); ps.setLong(2, bankTxId); ps.setLong(3, entryId); ps.setString(4, status);
-            ps.setBigDecimal(5, java.math.BigDecimal.valueOf(score).setScale(3, java.math.RoundingMode.HALF_EVEN));
-            ps.executeUpdate();
-            return true;
-        } catch (SQLException e) {
-            if ("23505".equals(e.getSQLState())) return false;
-            if ("23503".equals(e.getSQLState())) throw new LedgerException(LedgerException.Kind.NOT_FOUND, "transacao ou lancamento de outra organizacao ou inexistente");
-            throw new LedgerException(LedgerException.Kind.INVALID, "erro de persistencia (" + e.getSQLState() + ")");
+        try {
+            int n = jdbc.sql("INSERT INTO reconciliation_matches(organization_id, bank_transaction_id, journal_entry_id, status, score) VALUES (:o,:b,:e,:s,:sc) ON CONFLICT DO NOTHING")
+                    .param("o", org).param("b", bankTxId).param("e", entryId).param("s", status)
+                    .param("sc", java.math.BigDecimal.valueOf(score).setScale(3, java.math.RoundingMode.HALF_EVEN)).update();
+            return n == 1;
+        } catch (DataIntegrityViolationException e) {
+            String m = String.valueOf(e.getMostSpecificCause().getMessage());
+            if (m.contains("foreign key")) throw new LedgerException(LedgerException.Kind.NOT_FOUND, "transacao ou lancamento de outra organizacao ou inexistente");
+            throw new LedgerException(LedgerException.Kind.INVALID, "erro de persistencia");
         }
     }
 }

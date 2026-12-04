@@ -71,7 +71,9 @@ public class ReconciliationController extends OrgController {
     public String automatica(@AuthenticationPrincipal AppUser u, @PathVariable long org, @RequestParam String chave, RedirectAttributes ra) {
         access.require(u, org, Perm.WRITE);
         if (chave.length() > 60) chave = chave.substring(0, 60);
-        var r = jobs.enqueue(org, dev.oenzoalmeida.ledgerflow.jobs.JobService.Kind.RECONCILE_AUTO, "auto-" + chave, u.email(), "{}", null, 3);
+        dev.oenzoalmeida.ledgerflow.jobs.JobService.Enqueued r;
+        try { r = jobs.enqueue(org, dev.oenzoalmeida.ledgerflow.jobs.JobService.Kind.RECONCILE_AUTO, "auto-" + chave, u.email(), "{}", null, 3); }
+        catch (dev.oenzoalmeida.ledgerflow.jobs.JobService.IdempotencyConflictException e) { ra.addFlashAttribute("erro", "Pedido duplicado com conteúdo diferente."); return "redirect:/app/" + org + "/conciliacao"; }
         worker.kick();
         ra.addFlashAttribute("ok", r.created() ? "Conciliação em lote enfileirada. Acompanhe em Processamentos." : "Este pedido já foi enviado. Veja o resultado em Processamentos.");
         return "redirect:/app/" + org + "/processamentos";

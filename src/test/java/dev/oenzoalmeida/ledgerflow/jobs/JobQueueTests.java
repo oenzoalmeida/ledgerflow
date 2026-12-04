@@ -35,7 +35,7 @@ class JobQueueTests {
     final AtomicInteger runs = new AtomicInteger();
 
     @BeforeEach void setup() {
-        jdbc.sql("DELETE FROM job_attempts").update(); jdbc.sql("DELETE FROM jobs").update();
+        jdbc.sql("TRUNCATE job_attempts, jobs").update();
         org = jdbc.sql("INSERT INTO organizations(name) VALUES (:n) RETURNING id").param("n", "Fila " + System.nanoTime()).query(Long.class).single();
         runs.set(0);
     }
