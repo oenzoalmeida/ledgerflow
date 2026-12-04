@@ -305,3 +305,17 @@ html:not(.js) .sidebar .close-nav{display:none}
 td form.inline{display:flex;flex-wrap:wrap;gap:var(--sp2);align-items:center;margin:0 0 var(--sp2)}
 td form.inline input[type=text],td form.inline input[type=email]{min-width:11rem}
 @media (min-width:1100px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* rodada 4: alinhamento de formularios e botoes, aproveitamento de espaco */
+.form.wide{align-items:start}
+.form.wide .field:has(> .btn),.form.wide .field:has(> button.btn){align-self:end}
+.form .actions{grid-column:1/-1;margin-top:var(--sp2)}
+.filters .field{max-width:22rem}
+.filters .field.grow{max-width:none}
+.filters .field:has(> .actions){flex:0 0 auto;max-width:none}
+.grid.two{align-items:start}
+.chart{max-height:15rem}
+td form.inline select,td form.inline input[type=text],td form.inline input[type=email]{width:auto;max-width:15rem}
+td form.inline{margin:0 0 var(--sp2)}
+.demo-banner{margin:0 0 var(--sp4)}
+.btn,.btn-ghost,.btn-sm,.btn-danger{white-space:nowrap}
+@media (max-width:480px){.btn,.btn-ghost,.btn-sm,.btn-danger{white-space:normal}.actions .btn,.actions .btn-ghost{flex:1 1 100%;justify-content:center;text-align:center}}

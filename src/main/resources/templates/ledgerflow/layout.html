@@ -69,6 +69,7 @@
       </div>
     </header>
     <main class="content" id="conteudo" tabindex="-1">
+      <p class="note demo-banner" role="note" th:if="${orgName != null and #strings.contains(orgName, '(demo)')}"><strong>Dados fictícios de demonstração.</strong> Nomes, valores e datas desta organização são inventados e não representam movimentações reais.</p>
       <div class="msgs" th:if="${ok != null or erro != null}">
         <p class="msg ok" role="status" th:if="${ok}"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-check"/></svg><span th:text="${ok}"></span></p>
         <p class="msg erro" role="alert" th:if="${erro}"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-alert"/></svg><span th:text="${erro}"></span></p>

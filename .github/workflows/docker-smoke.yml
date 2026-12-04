@@ -54,6 +54,18 @@ jobs:
           n=$(docker compose exec -T db psql -U ledgerflow -d ledgerflow -tAc "select count(*) from organizations where name like 'Nexo%'")
           test "$n" = 1
 
+      - name: Login real pelo HTTP e painel da organizacao demo
+        run: |
+          B=http://127.0.0.1:8080; J=$(mktemp)
+          tok=$(curl -s -c "$J" "$B/login" | grep -o 'name="_csrf" value="[^"]*"' | head -1 | sed 's/.*value="//; s/"$//')
+          test -n "$tok"
+          curl -s -b "$J" -c "$J" -o /dev/null -w '%{http_code} %{redirect_url}\n' --data-urlencode "_csrf=$tok" --data-urlencode "username=admin@demo.test" --data-urlencode "email=admin@demo.test" --data-urlencode "password=smoke-demo-password-12" --data-urlencode "senha=smoke-demo-password-12" "$B/login" | tee /tmp/login.out
+          dest=$(awk '{print $2}' /tmp/login.out)
+          test -n "$dest"
+          curl -s -L -b "$J" -c "$J" "$dest" -o /tmp/painel.html
+          grep -q "Nexo" /tmp/painel.html
+          grep -q "Dados fictícios de demonstração" /tmp/painel.html
+
       - name: Persistencia apos derrubar e subir de novo (sem remover volume)
         run: |
           docker compose down
