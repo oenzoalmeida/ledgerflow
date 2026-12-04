@@ -15,4 +15,5 @@
 
 ## Lacunas conhecidas (não escondidas)
 
-- Lançamento com várias partidas (mais de dois itens) existe no serviço, mas **não na tela**.
+Veja `11-rodada-3-correcoes.md` para o que foi corrigido na rodada 3 e as limitações restantes.
+
