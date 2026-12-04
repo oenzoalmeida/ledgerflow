@@ -4,7 +4,7 @@ Plataforma de **livro-razão e conciliação bancária** para pequenas organiza�
 
 > **Estado honesto:** Etapa 01 da transformação, em **PR rascunho**. Tudo roda com dados sintéticos, sem dinheiro real. Não há deploy, banco de produção nem publicação de imagem. Limitações em `docs/ledgerflow/04-limitacoes-e-impedimentos.md` e `08-revisao-de-seguranca.md`.
 
-![Painel](docs/ledgerflow/evidence/screenshots/1440/painel.png)
+![Painel](docs/ledgerflow/evidence/screenshots/painel-1440.png)
 
 ## O que existe
 
@@ -74,7 +74,9 @@ python3 scripts/secretscan.py          # padrões de segredo no histórico Git; 
 
 ## Documentação
 
-`docs/ledgerflow/`: auditoria inicial, arquitetura, design system, publicação, limitações, skills aplicadas, rotação de credenciais (documentada, não executada), benchmarks, revisão de segurança, fila de processamentos, auditoria funcional e `evidence/` (capturas de tela reais, resultados de acessibilidade, carga e varreduras).
+`docs/ledgerflow/`: auditoria inicial, arquitetura, design system, publicação, limitações, skills aplicadas, rotação de credenciais (documentada, não executada), runbook de publicação e rollback, benchmarks, revisão de segurança, fila de processamentos, auditoria funcional, correções das rodadas 3 e 4 (gatilhos PostgreSQL testados, migração V6, sessões encerradas na troca de senha) e `evidence/` (capturas de tela reais, resultados de acessibilidade, carga e varreduras).
+
+`docs/legado-pratoja/`: documentos do sistema original (PratoJá), mantidos apenas como registro histórico.
 
 ## Arquitetura (resumo)
 

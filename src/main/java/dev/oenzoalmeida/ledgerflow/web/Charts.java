@@ -8,7 +8,7 @@ import java.util.Locale;
 /** Geometria de graficos SVG calculada no servidor a partir de dados reais. Sem biblioteca externa. */
 public final class Charts {
     private Charts() {}
-    public static final double W = 640, H = 220, L = 64, R = 16, T = 16, B = 36;
+    public static final double W = 640, H = 220, L = 84, R = 16, T = 16, B = 36;
 
     public record Tick(double x, double y, String label) {}
     public record Bar(double x, double y, double w, double h, String css, String label) {}
@@ -39,7 +39,7 @@ public final class Charts {
         for (int i = 0; i < labels.size(); i++) { max = Math.max(max, in.get(i).doubleValue()); max = Math.max(max, out.get(i).doubleValue()); }
         double top = niceMax(max), plotW = W - L - R, plotH = H - T - B;
         List<Tick> yt = new ArrayList<>(), xt = new ArrayList<>();
-        for (int i = 0; i <= 4; i++) { double v = top * i / 4; yt.add(new Tick(0, T + plotH - plotH * i / 4, compact(v))); }
+        for (int i = 0; i <= 4; i++) { double v = top * i / 4; yt.add(new Tick(0, T + plotH - plotH * i / 4, compact(v).replace("R$ ", ""))); }
         List<Bar> bars = new ArrayList<>();
         int n = Math.max(1, labels.size());
         double slot = plotW / n, bw = Math.min(44, slot * 0.34);
@@ -63,7 +63,7 @@ public final class Charts {
         if (top == bot) top = bot + 1;
         double plotW = W - L - R, plotH = H - T - B;
         List<Tick> yt = new ArrayList<>(), xt = new ArrayList<>();
-        for (int i = 0; i <= 4; i++) { double v = bot + (top - bot) * i / 4; yt.add(new Tick(0, T + plotH - plotH * i / 4, compact(v))); }
+        for (int i = 0; i <= 4; i++) { double v = bot + (top - bot) * i / 4; yt.add(new Tick(0, T + plotH - plotH * i / 4, compact(v).replace("R$ ", ""))); }
         StringBuilder p = new StringBuilder(), a = new StringBuilder();
         List<double[]> dots = new ArrayList<>();
         for (int i = 0; i < n; i++) {

@@ -9,7 +9,7 @@
     <li th:if="${p.page < p.pages}"><a th:href="${p.url(p.page + 1)}" rel="next" aria-label="Próxima página">Próxima</a></li>
   </ul>
 </nav>
-<section th:fragment="pendencias(c)" class="grid kpis" aria-label="Situação das pendências">
+<section th:fragment="pendencias(c)" class="grid kpis four" aria-label="Situação das pendências">
   <div class="kpi warn"><span class="k">Pendentes</span><span class="v" th:text="${#numbers.formatInteger(c.bankPending,1,'POINT')}">0</span><span class="d">Transações do extrato sem par no razão</span></div>
   <div class="kpi info"><span class="k">Com sugestão</span><span class="v" th:text="${c.withSuggestion != null ? #numbers.formatInteger(c.withSuggestion,1,'POINT') : 'Indisponível'}">0</span><span class="d">Têm ao menos um par sugerido</span></div>
   <div class="kpi"><span class="k">Em revisão manual</span><span class="v" th:text="${c.manualReview != null ? #numbers.formatInteger(c.manualReview,1,'POINT') : 'Indisponível'}">0</span><span class="d">Mais de um candidato ou pontuação baixa</span></div>
