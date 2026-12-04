@@ -33,4 +33,13 @@ class ClientIpTests {
         assertEquals("169.254.1.1", new ClientIp(1).resolve(req("169.254.1.1", "lixo, <script>")));
         assertEquals("169.254.1.1", new ClientIp(2).resolve(req("169.254.1.1", "203.0.113.9")));
     }
+
+    @Test void cabecalhoConfiguravelComoXClientIpDoAzure() {
+        var r = new MockHttpServletRequest();
+        r.setRemoteAddr("[8.8.8.8:1234]");
+        r.addHeader("X-Forwarded-For", "9.9.9.9");
+        r.addHeader("X-Client-IP", "7.7.7.7, 34.221.8.43");
+        assertEquals("34.221.8.43", new ClientIp(1, "X-Client-IP").resolve(r));
+        assertEquals("34.221.8.43", new ClientIp(1, "x-client-ip").resolve(r));
+    }
 }
