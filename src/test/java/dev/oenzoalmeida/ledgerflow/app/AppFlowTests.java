@@ -32,11 +32,13 @@ class AppFlowTests {
         r.add("spring.datasource.username", () -> "postgres");
         r.add("spring.datasource.password", () -> "postgres");
         r.add("ledgerflow.demo.enabled", () -> "true");
+        r.add("ledgerflow.jobs.worker", () -> "false");
         r.add("ledgerflow.demo.password", () -> PW);
     }
 
     @Autowired MockMvc mvc;
     @Autowired JdbcClient jdbc;
+    @Autowired dev.oenzoalmeida.ledgerflow.jobs.JobService jobs;
 
     long org() { return jdbc.sql("SELECT id FROM organizations WHERE name LIKE 'Padaria%'").query(Long.class).single(); }
 
@@ -63,10 +65,10 @@ class AppFlowTests {
     @Test void telasRenderizamParaAnalista() throws Exception {
         var s = login("analista@demo.test");
         long o = org();
-        for (String p : new String[] { "painel", "razao", "extrato", "importar", "conciliacao", "divergencias", "relatorios", "auditoria", "lancamentos/novo" }) {
+        for (String p : new String[] { "painel", "razao", "extrato", "importar", "conciliacao", "divergencias", "relatorios", "auditoria", "lancamentos/novo", "contas", "processamentos", "configuracoes", "relatorios/razao-conta" }) {
             mvc.perform(get("/app/" + o + "/" + p).session(s)).andExpect(status().isOk());
         }
-        mvc.perform(get("/app/" + o + "/painel").session(s)).andExpect(content().string(org.hamcrest.Matchers.containsString("Banco Conta Movimento")));
+        mvc.perform(get("/app/" + o + "/painel").session(s)).andExpect(content().string(org.hamcrest.Matchers.containsString("Saldo nas contas bancárias")));
         mvc.perform(get("/app/" + o + "/equipe").session(s)).andExpect(status().isForbidden());
     }
 
@@ -75,7 +77,7 @@ class AppFlowTests {
         long o = org();
         mvc.perform(get("/app/" + o + "/razao").session(s)).andExpect(status().isOk());
         mvc.perform(get("/app/" + o + "/lancamentos/novo").session(s)).andExpect(status().isForbidden());
-        mvc.perform(post("/app/" + o + "/conciliacao/automatica").session(s).with(csrf())).andExpect(status().isForbidden());
+        mvc.perform(post("/app/" + o + "/conciliacao/automatica").session(s).with(csrf()).param("chave", "t-" + System.nanoTime())).andExpect(status().isForbidden());
     }
 
     @Test void adminDaPlataformaNaoLeRazaoSemVinculo() throws Exception {
@@ -100,6 +102,7 @@ class AppFlowTests {
         assertTrue(m.find());
         long antes = jdbc.sql("SELECT count(*) FROM bank_transactions WHERE organization_id=:o").param("o", o).query(Long.class).single();
         mvc.perform(post("/app/" + o + "/importar/confirmar").session(s).with(csrf()).param("token", m.group(1))).andExpect(status().is3xxRedirection());
+        jobs.drain(20);
         long depois = jdbc.sql("SELECT count(*) FROM bank_transactions WHERE organization_id=:o").param("o", o).query(Long.class).single();
         assertEquals(antes + 2, depois);
         // mesmo arquivo de novo: prévia avisa e nada novo entra
@@ -120,7 +123,8 @@ class AppFlowTests {
     @Test void conciliacaoAutomaticaConfirmaParesSemAmbiguidade() throws Exception {
         var s = login("analista@demo.test");
         long o = org();
-        mvc.perform(post("/app/" + o + "/conciliacao/automatica").session(s).with(csrf())).andExpect(status().is3xxRedirection());
+        mvc.perform(post("/app/" + o + "/conciliacao/automatica").session(s).with(csrf()).param("chave", "t-" + System.nanoTime())).andExpect(status().is3xxRedirection());
+        jobs.drain(20);
         long n = jdbc.sql("SELECT count(*) FROM reconciliation_matches WHERE organization_id=:o").param("o", o).query(Long.class).single();
         assertTrue(n >= 1, "esperava ao menos um par conciliado, obteve " + n);
         mvc.perform(get("/app/" + o + "/divergencias").session(s)).andExpect(status().isOk());
