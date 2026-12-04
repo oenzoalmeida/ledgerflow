@@ -29,7 +29,7 @@ public final class Charts {
     private static double niceMax(double max) {
         if (max <= 0) return 1;
         double p = Math.pow(10, Math.floor(Math.log10(max)));
-        for (double m : new double[] { 1, 2, 2.5, 5, 10 }) if (m * p >= max) return m * p;
+        for (double m : new double[] { 1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10 }) if (m * p >= max) return m * p;
         return 10 * p;
     }
 

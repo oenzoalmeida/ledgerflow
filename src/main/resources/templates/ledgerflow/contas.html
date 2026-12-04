@@ -3,7 +3,8 @@
 <body>
 <div id="pagina">
 <div class="pagehead"><div><h1>Plano de contas</h1><p>Contas da organização e saldos acumulados no razão (débito positivo).</p></div><div class="actions"></div></div>
-<div class="card flush">
+<p class="note" th:if="${podeAdmin}">Só é possível inativar uma conta com saldo zero. Contas inativas mantêm o histórico e não aceitam novos lançamentos.</p>
+<div class="card flush mt">
   <div th:if="${#lists.isEmpty(contas)}"><div class="empty"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-list"/></svg><strong>Nenhuma conta cadastrada</strong>Crie a primeira conta abaixo.</div></div>
   <div class="table-wrap" tabindex="0" role="region" aria-label="Plano de contas" th:unless="${#lists.isEmpty(contas)}">
     <table><caption class="sr">Plano de contas</caption>
@@ -13,8 +14,7 @@
         <td><span class="tag ok" th:if="${c[8]}">Ativa</span><span class="tag off" th:unless="${c[8]}">Inativa</span> <span class="tag info" th:if="${c[4]}">Conta bancária</span></td>
         <td class="num" th:text="${c[6]}"></td><td class="num" th:text="${c[5]}"></td>
         <td class="actions-cell" th:if="${podeAdmin}"><a class="btn-sm" th:href="@{/app/{o}/relatorios/razao-conta(o=${org}, conta=${c[0]})}" th:attr="aria-label='Ver razão da conta ' + ${c[1]}">Razão</a>
-          <form th:action="@{/app/{o}/contas/{i}/situacao(o=${org}, i=${c[0]})}" method="post" th:if="${c[8] ? c[9] : true}"><input type="hidden" name="ativa" th:value="${!c[8]}"><button class="btn-sm" type="submit" th:text="${c[8] ? 'Inativar' : 'Reativar'}" th:attr="aria-label=(${c[8]} ? 'Inativar a conta ' : 'Reativar a conta ') + ${c[1]}">Inativar</button></form>
-          <span class="muted" th:if="${c[8] and !c[9]}">Saldo diferente de zero</span></td>
+          <form th:action="@{/app/{o}/contas/{i}/situacao(o=${org}, i=${c[0]})}" method="post" th:if="${c[8] ? c[9] : true}"><input type="hidden" name="ativa" th:value="${!c[8]}"><button class="btn-sm" type="submit" th:text="${c[8] ? 'Inativar' : 'Reativar'}" th:attr="aria-label=(${c[8]} ? 'Inativar a conta ' : 'Reativar a conta ') + ${c[1]}">Inativar</button></form></td>
         <td th:unless="${podeAdmin}"><a class="btn-sm" th:href="@{/app/{o}/relatorios/razao-conta(o=${org}, conta=${c[0]})}" th:attr="aria-label='Ver razão da conta ' + ${c[1]}">Razão</a></td></tr></tbody>
     </table>
   </div>

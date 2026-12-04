@@ -33,8 +33,8 @@ a:hover{color:var(--navy)}
 .sidebar .side-foot{flex:none;padding-top:var(--sp3)}
 .side-head{display:flex;align-items:center;justify-content:space-between;gap:var(--sp2)}
 .side-head .brand{margin-bottom:var(--sp3)}
-.close-nav{display:none;color:#fff;border-color:rgba(255,255,255,.35);margin-bottom:var(--sp3)}
-.close-nav:hover{background:rgba(255,255,255,.12)}
+.sidebar .close-nav{display:none;color:#fff;border-color:rgba(255,255,255,.45);margin-bottom:var(--sp3)}
+.sidebar .close-nav:hover{background:rgba(255,255,255,.14)}
 .brand{display:flex;align-items:center;gap:var(--sp3);padding:var(--sp2);color:#fff;text-decoration:none;font-weight:700;font-size:1.125rem;letter-spacing:-.01em;margin-bottom:var(--sp3)}
 .brand:hover{color:#fff}
 .brand img{width:2rem;height:2rem;flex:none}
@@ -284,13 +284,12 @@ td.actions-cell{white-space:nowrap}td.actions-cell form{display:inline}
 .tag.off{background:#EEF2F6;color:#34495E;border-color:#D2DBE4}
 tr.inactive td{color:var(--slate)}
 .period{display:flex;flex-wrap:wrap;gap:var(--sp3);align-items:flex-end;padding:var(--sp4) var(--sp5)}
-.statement{display:grid;gap:var(--sp4)}
 .statement h3{margin:0 0 var(--sp2);font-size:1rem}
 .statement .total td,.statement .total th{font-weight:700;border-top:2px solid var(--navy);background:var(--line-2)}
 .tokenbox{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;word-break:break-all;background:var(--line-2);border:1px dashed #8A99A8;border-radius:var(--r-sm);padding:var(--sp3)}
-@media (max-width:899px){.close-nav{display:inline-flex}.sidebar nav{overscroll-behavior:contain}}
-.nav-min .side-head{justify-content:center}.nav-min .close-nav{display:none}
-html:not(.js) .close-nav{display:none}
+@media (max-width:899px){.sidebar .close-nav{display:inline-flex}.sidebar nav{overscroll-behavior:contain}}
+.nav-min .side-head{justify-content:center}
+html:not(.js) .sidebar .close-nav{display:none}
 .tabs{display:flex;flex-wrap:wrap;gap:var(--sp1);border-bottom:1px solid var(--line);margin:0 0 var(--sp4)}
 .tabs a{padding:.65rem var(--sp4);min-height:2.75rem;display:inline-flex;align-items:center;text-decoration:none;color:var(--slate);border-bottom:3px solid transparent;font-weight:600}
 .tabs a:hover{color:var(--navy);background:var(--line-2)}
@@ -305,3 +304,4 @@ html:not(.js) .close-nav{display:none}
 .statement .total td,.statement .total th{font-weight:700}
 td form.inline{display:flex;flex-wrap:wrap;gap:var(--sp2);align-items:center;margin:0 0 var(--sp2)}
 td form.inline input[type=text],td form.inline input[type=email]{min-width:11rem}
+@media (min-width:1100px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
