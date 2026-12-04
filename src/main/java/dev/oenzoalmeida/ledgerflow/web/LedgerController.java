@@ -75,7 +75,7 @@ public class LedgerController extends OrgController {
     }
 
     static LocalDate date(String s) {
-        try { return s == null || s.isBlank() ? null : LocalDate.parse(s.trim()); } catch (java.time.DateTimeException e) { return null; }
+        try { return s == null || s.isBlank() ? null : Fmt.parse(s); } catch (java.time.DateTimeException e) { return null; }
     }
 
     @GetMapping("/razao")
@@ -157,7 +157,7 @@ public class LedgerController extends OrgController {
         ctx(u, org, Perm.WRITE, m, "razao");
         List<String[]> rows = new java.util.ArrayList<>();
         for (int i = 0; i < FORM_ROWS; i++) rows.add(new String[] { "", i == 0 ? "D" : i == 1 ? "C" : "D", "" });
-        formModel(org, m, java.util.UUID.randomUUID().toString(), LocalDate.now(Fmt.ZONE).toString(), "", rows);
+        formModel(org, m, java.util.UUID.randomUUID().toString(), Fmt.date(LocalDate.now(Fmt.ZONE)), "", rows);
         return "ledgerflow/lancamento-form";
     }
 
@@ -197,13 +197,13 @@ public class LedgerController extends OrgController {
             Money deb = lines.stream().filter(l -> l.side() == Side.D).map(Line::amount).reduce(Money.ZERO, Money::plus);
             Money cre = lines.stream().filter(l -> l.side() == Side.C).map(Line::amount).reduce(Money.ZERO, Money::plus);
             if (deb.compareTo(cre) != 0) throw new LedgerException(LedgerException.Kind.UNBALANCED, "débitos (" + Brl.format(deb) + ") e créditos (" + Brl.format(cre) + ") precisam ser iguais");
-            var posted = ledger.post(org, "web-" + chave, LocalDate.parse(data), desc, null, lines);
+            var posted = ledger.post(org, "web-" + chave, Fmt.parse(data), desc, null, lines);
             if (!posted.replayed()) audit.record(org, u.email(), "LANCAR", "journal_entry", posted.entryId(), Map.of("valor", deb.toString(), "linhas", String.valueOf(lines.size())));
             ra.addFlashAttribute("ok", posted.replayed() ? "Lançamento já registrado (envio repetido ignorado)." : "Lançamento registrado com " + lines.size() + " linhas.");
         } catch (LedgerException | IllegalArgumentException | java.time.DateTimeException e) {
             ctx(u, org, Perm.WRITE, m, "razao");
             while (echo.size() < FORM_ROWS) echo.add(new String[] { "", "D", "" });
-            m.addAttribute("erro", "Não foi possível lançar: " + (e instanceof NumberFormatException ? "conta inválida" : e.getMessage()));
+            m.addAttribute("erro", "Não foi possível lançar: " + (e instanceof NumberFormatException ? "conta inválida" : e instanceof java.time.DateTimeException ? "data inválida, use dd/mm/aaaa" : e.getMessage()));
             formModel(org, m, chave, data, descricao, echo);
             return "ledgerflow/lancamento-form";
         }

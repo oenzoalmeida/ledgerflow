@@ -30,8 +30,29 @@ public class SecurityConfig {
     @Bean OrgAccess orgAccess(UserStore users) { return new OrgAccess(users); }
     @Bean LoginAttempts loginAttempts() { return new LoginAttempts(5, Duration.ofMinutes(10)); }
 
-    @Bean SecurityFilterChain security(HttpSecurity http, LoginAttempts attempts) throws Exception {
-        http.addFilterBefore(new OncePerRequestFilter() {
+    @Bean SecurityFilterChain security(HttpSecurity http, LoginAttempts attempts, UserStore users) throws Exception {
+        http.addFilterAfter(new OncePerRequestFilter() {
+            /** Sessao so vale enquanto a senha for a mesma do login e a conta estiver ativa (troca ou redefinicao derruba todas). */
+            @Override protected boolean shouldNotFilter(HttpServletRequest req) {
+                String u = req.getServletPath();
+                return u.startsWith("/css/") || u.startsWith("/js/") || u.startsWith("/img/") || u.startsWith("/fonts/");
+            }
+            @Override protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain) throws ServletException, IOException {
+                var auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+                if (auth != null && auth.getPrincipal() instanceof dev.oenzoalmeida.ledgerflow.auth.AppUser p) {
+                    var fresh = users.findById(p.id());
+                    if (fresh.isEmpty() || !fresh.get().active() || !fresh.get().passwordHash().equals(p.passwordHash())) {
+                        org.springframework.security.core.context.SecurityContextHolder.clearContext();
+                        var s = req.getSession(false);
+                        if (s != null) s.invalidate();
+                        res.sendRedirect("/login?sessaoEncerrada");
+                        return;
+                    }
+                }
+                chain.doFilter(req, res);
+            }
+        }, org.springframework.security.web.session.SessionManagementFilter.class)
+        .addFilterBefore(new OncePerRequestFilter() {
             @Override protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain) throws ServletException, IOException {
                 if ("POST".equals(req.getMethod()) && "/login".equals(req.getServletPath())
                         && attempts.blocked(LoginAttempts.key(req.getRemoteAddr(), req.getParameter("email")))) {

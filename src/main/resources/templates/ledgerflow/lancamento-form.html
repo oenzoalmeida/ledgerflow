@@ -6,7 +6,7 @@
 <div class="card pad">
   <form class="form wide" th:action="@{/app/{o}/lancamentos(o=${org})}" method="post" data-loading data-lanc>
     <input type="hidden" name="chave" th:value="${chave}">
-    <div class="field"><label for="data">Data</label><input id="data" name="data" type="date" required th:value="${hoje}"></div>
+    <div class="field"><label for="data">Data</label><input id="data" name="data" type="text" inputmode="numeric" placeholder="dd/mm/aaaa" maxlength="10" pattern="\d{2}/\d{2}/\d{4}" autocomplete="off" title="Data no formato dd/mm/aaaa" required th:value="${hoje}"></div>
     <div class="field full"><label for="descricao">Descrição</label><input id="descricao" name="descricao" type="text" maxlength="255" required th:value="${descricao}"></div>
     <div class="field full">
       <div class="table-wrap" role="group" aria-labelledby="h-linhas">

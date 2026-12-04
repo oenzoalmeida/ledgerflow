@@ -54,13 +54,16 @@ public class AccountController {
     }
 
     @PostMapping("/conta/senha")
-    public String trocarSenha(@AuthenticationPrincipal AppUser u, @RequestParam String atual, @RequestParam String nova, @RequestParam String confirma, RedirectAttributes ra) {
+    public String trocarSenha(@AuthenticationPrincipal AppUser u, @RequestParam String atual, @RequestParam String nova, @RequestParam String confirma, HttpServletRequest req, RedirectAttributes ra) {
         try {
             var fresh = users.findById(u.id()).orElseThrow(() -> new IllegalArgumentException("usuário não encontrado"));
             if (!encoder.matches(atual, fresh.passwordHash())) throw new IllegalArgumentException("a senha atual está incorreta");
             checkNew(nova, confirma);
             users.updatePassword(u.id(), encoder.encode(nova));
-            ra.addFlashAttribute("ok", "Senha alterada. Em outros aparelhos, a sessão atual continua até você sair.");
+            // todas as sessoes abertas (inclusive esta) deixam de valer; o filtro de sessao tambem as derruba
+            var sess = req.getSession(false);
+            if (sess != null) sess.invalidate();
+            return "redirect:/login?senhaAlterada";
         } catch (IllegalArgumentException e) { ra.addFlashAttribute("erro", "Não foi possível trocar a senha: " + e.getMessage() + "."); }
         return "redirect:/conta";
     }

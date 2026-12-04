@@ -14,4 +14,13 @@ public final class Fmt {
         var l = t.atZoneSameInstant(ZONE).toLocalDateTime();
         return String.format("%02d/%02d/%d %02d:%02d", l.getDayOfMonth(), l.getMonthValue(), l.getYear(), l.getHour(), l.getMinute());
     }
+
+    private static final java.util.regex.Pattern BR = java.util.regex.Pattern.compile("(\\d{1,2})/(\\d{1,2})/(\\d{4})");
+    /** Aceita dd/MM/aaaa (padrao da tela) e aaaa-MM-dd (links e API). Lanca DateTimeException se invalida. */
+    public static LocalDate parse(String s) {
+        String t = s.trim();
+        var m = BR.matcher(t);
+        if (m.matches()) return LocalDate.of(Integer.parseInt(m.group(3)), Integer.parseInt(m.group(2)), Integer.parseInt(m.group(1)));
+        return LocalDate.parse(t);
+    }
 }

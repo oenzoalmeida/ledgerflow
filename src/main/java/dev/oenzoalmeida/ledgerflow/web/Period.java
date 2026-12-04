@@ -11,7 +11,7 @@ public record Period(LocalDate from, LocalDate to) {
     }
     private static LocalDate one(String s, String nome) {
         if (s == null || s.isBlank()) return null;
-        try { return LocalDate.parse(s.trim()); } catch (java.time.DateTimeException e) { throw new IllegalArgumentException("data " + nome + " inválida"); }
+        try { return Fmt.parse(s); } catch (java.time.DateTimeException e) { throw new IllegalArgumentException("data " + nome + " inválida"); }
     }
     /** Data final efetiva: a informada ou hoje. */
     public LocalDate toOrToday() { return to == null ? LocalDate.now(Fmt.ZONE) : to; }

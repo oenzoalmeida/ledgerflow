@@ -7,8 +7,8 @@
 <div th:replace="~{ledgerflow/report-nav :: aviso}"></div>
 <div class="card flush mt">
   <form class="filters" method="get" th:action="@{/app/{o}/relatorios(o=${org})}" aria-label="Período do balancete">
-    <div class="field"><label for="de">De</label><input id="de" name="de" type="date" th:value="${de}"></div>
-    <div class="field"><label for="ate">Até</label><input id="ate" name="ate" type="date" th:value="${ate}"></div>
+    <div class="field"><label for="de">De</label><input id="de" name="de" type="text" inputmode="numeric" placeholder="dd/mm/aaaa" maxlength="10" pattern="\d{2}/\d{2}/\d{4}" autocomplete="off" title="Data no formato dd/mm/aaaa" th:value="${de}"></div>
+    <div class="field"><label for="ate">Até</label><input id="ate" name="ate" type="text" inputmode="numeric" placeholder="dd/mm/aaaa" maxlength="10" pattern="\d{2}/\d{2}/\d{4}" autocomplete="off" title="Data no formato dd/mm/aaaa" th:value="${ate}"></div>
     <div class="field"><div class="actions"><button class="btn" type="submit">Atualizar</button><a class="btn-ghost" th:href="@{/app/{o}/relatorios/balancete.csv(o=${org}, de=${de}, ate=${ate})}"><svg class="ico" aria-hidden="true" focusable="false"><use href="/img/icons.svg#i-download"/></svg>Exportar CSV</a></div></div>
   </form>
   <div class="card-h pad"><h2>Balancete</h2><span class="muted" th:text="${periodo}">período</span></div>

@@ -149,21 +149,65 @@ class RoundThreeTests {
             mvc.perform(get("/app/" + o2 + "/" + p).session(s)).andExpect(status().isNotFound());
     }
 
-    @Test void e1_senhaTrocaExigeSenhaAtualEMinimo() throws Exception {
+    @Test void e1_senhaTrocaExigeSenhaAtualEMinimoEDerrubaTodasAsSessoes() throws Exception {
         var s = login("auditor@demo.test");
+        var outroAparelho = login("auditor@demo.test");
         mvc.perform(post("/conta/senha").session(s).with(csrf()).param("atual", "errada-errada").param("nova", "nova-senha-longa-1").param("confirma", "nova-senha-longa-1"))
                 .andExpect(flash().attribute("erro", containsString("senha atual")));
         mvc.perform(post("/conta/senha").session(s).with(csrf()).param("atual", PW).param("nova", "curta").param("confirma", "curta"))
                 .andExpect(flash().attribute("erro", containsString("ao menos 12")));
         mvc.perform(post("/conta/senha").session(s).with(csrf()).param("atual", PW).param("nova", "nova-senha-longa-1").param("confirma", "outra-coisa-longa"))
                 .andExpect(flash().attribute("erro", containsString("confirmação")));
+        // sessoes ainda validas antes da troca
+        mvc.perform(get("/app/" + org() + "/painel").session(outroAparelho)).andExpect(status().isOk());
         mvc.perform(post("/conta/senha").session(s).with(csrf()).param("atual", PW).param("nova", "nova-senha-longa-1").param("confirma", "nova-senha-longa-1"))
-                .andExpect(flash().attribute("ok", containsString("Senha alterada")));
-        login("auditor@demo.test", "nova-senha-longa-1");
+                .andExpect(redirectedUrl("/login?senhaAlterada"));
+        // a sessao do outro aparelho foi derrubada
+        mvc.perform(get("/app/" + org() + "/painel").session(outroAparelho)).andExpect(status().is3xxRedirection()).andExpect(redirectedUrlPattern("/login*"));
+        mvc.perform(get("/app/" + org() + "/painel").session(s)).andExpect(status().is3xxRedirection());
         mvc.perform(post("/login").with(csrf()).param("email", "auditor@demo.test").param("senha", PW)).andExpect(redirectedUrl("/login?erro"));
-        // volta ao original para nao afetar outros testes
         var s2 = login("auditor@demo.test", "nova-senha-longa-1");
-        mvc.perform(post("/conta/senha").session(s2).with(csrf()).param("atual", "nova-senha-longa-1").param("nova", PW).param("confirma", PW)).andExpect(flash().attribute("ok", containsString("Senha alterada")));
+        mvc.perform(post("/conta/senha").session(s2).with(csrf()).param("atual", "nova-senha-longa-1").param("nova", PW).param("confirma", PW)).andExpect(redirectedUrl("/login?senhaAlterada"));
+        login("auditor@demo.test");
+    }
+
+    @Test void e1b_redefinicaoPorLinkDerrubaSessoesAbertasDoUsuario() throws Exception {
+        var adm = login("admin@demo.test"); long alvo = uid("analista@demo.test");
+        var sessaoAntiga = login("analista@demo.test");
+        mvc.perform(get("/app/" + org() + "/painel").session(sessaoAntiga)).andExpect(status().isOk());
+        String link = gerarLink(adm, "/app/" + org() + "/equipe/" + alvo + "/redefinir");
+        String token = link.substring(link.indexOf("token=") + 6);
+        mvc.perform(post("/redefinir-senha").with(csrf()).param("token", token).param("nova", "senha-redefinida-77").param("confirma", "senha-redefinida-77")).andExpect(redirectedUrl("/login?senhaAlterada"));
+        mvc.perform(get("/app/" + org() + "/painel").session(sessaoAntiga)).andExpect(status().is3xxRedirection());
+        // administrador da org nao foi afetado
+        mvc.perform(get("/app/" + org() + "/painel").session(adm)).andExpect(status().isOk());
+        jdbc.sql("UPDATE app_users SET password_hash=(SELECT password_hash FROM app_users WHERE email='auditor@demo.test') WHERE id=:u").param("u", alvo).update();
+    }
+
+    @Test void e1c_contaDesativadaPerdeASessao() throws Exception {
+        var plat = login("plataforma@demo.test"); long aud = uid("auditor@demo.test");
+        var s = login("auditor@demo.test");
+        mvc.perform(get("/app/" + org() + "/painel").session(s)).andExpect(status().isOk());
+        mvc.perform(post("/plataforma/usuarios/" + aud).session(plat).with(csrf()).param("nome", "Rita Auditora").param("email", "auditor@demo.test")).andExpect(flash().attribute("ok", containsString("atualizado")));
+        mvc.perform(get("/app/" + org() + "/painel").session(s)).andExpect(status().is3xxRedirection());
+        mvc.perform(post("/plataforma/usuarios/" + aud).session(plat).with(csrf()).param("nome", "Rita Auditora").param("email", "auditor@demo.test").param("ativo", "1")).andExpect(flash().attribute("ok", containsString("atualizado")));
+        login("auditor@demo.test");
+    }
+
+    @Test void e1d_datasNoPadraoBrasileiroNosFormularios() throws Exception {
+        var s = login("analista@demo.test");
+        String html = mvc.perform(get("/app/" + org() + "/lancamentos/novo").session(s)).andReturn().getResponse().getContentAsString();
+        assertTrue(html.matches("(?s).*name=\"data\"[^>]*placeholder=\"dd/mm/aaaa\".*"), "campo de data em texto com dd/mm/aaaa");
+        assertFalse(html.contains("type=\"date\""));
+        assertTrue(html.matches("(?s).*value=\"\\d{2}/\\d{2}/\\d{4}\".*"));
+        for (String p : new String[] { "relatorios", "relatorios/dre", "relatorios/balanco", "extrato", "razao", "auditoria", "relatorios/razao-conta" })
+            assertFalse(mvc.perform(get("/app/" + org() + "/" + p).session(s)).andReturn().getResponse().getContentAsString().contains("type=\"date\""), p);
+        long n = entries();
+        var rb = post("/app/" + org() + "/lancamentos").session(s).with(csrf()).param("chave", "t3-br2").param("data", "05/11/2026").param("descricao", "Data BR").param("conta", "" + acc("1.1.01")).param("lado", "D").param("valor", "7,00").param("conta", "" + acc("4.1.01")).param("lado", "C").param("valor", "7,00");
+        mvc.perform(rb).andExpect(status().is3xxRedirection());
+        assertEquals("2026-11-05", jdbc.sql("SELECT posted_on::text FROM journal_entries WHERE description='Data BR'").query(String.class).single());
+        mvc.perform(get("/app/" + org() + "/relatorios/dre").session(s).param("de", "01/11/2026").param("ate", "30/11/2026")).andExpect(status().isOk()).andExpect(content().string(containsString("de 01/11/2026 a 30/11/2026")));
+        mvc.perform(get("/app/" + org() + "/relatorios/dre").session(s).param("de", "31/02/2026")).andExpect(content().string(containsString("Período inválido")));
     }
 
     String gerarLink(MockHttpSession s, String url) throws Exception {

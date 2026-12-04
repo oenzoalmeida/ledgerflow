@@ -42,8 +42,8 @@ public class ReportController extends OrgController {
     private static String d(String v) { return v == null ? "" : v; }
 
     private void common(Model m, String de, String ate, Period p) {
-        m.addAttribute("de", p.from() == null ? "" : p.from().toString());
-        m.addAttribute("ate", p.to() == null ? "" : p.to().toString());
+        m.addAttribute("de", Fmt.date(p.from()));
+        m.addAttribute("ate", Fmt.date(p.to()));
         m.addAttribute("periodo", p.label());
     }
 
@@ -107,7 +107,7 @@ public class ReportController extends OrgController {
         ctx(u, org, Perm.READ, m, "relatorios");
         Period p = period(null, ate, m);
         LocalDate em = p.toOrToday();
-        m.addAttribute("ate", p.to() == null ? "" : p.to().toString()); m.addAttribute("em", Fmt.date(em));
+        m.addAttribute("ate", Fmt.date(p.to())); m.addAttribute("em", Fmt.date(em));
         var b = reports.balance(org, em);
         m.addAttribute("ativo", sec(b.assets())); m.addAttribute("passivo", sec(b.liabilities())); m.addAttribute("pl", sec(b.equity()));
         m.addAttribute("resultadoAcum", Brl.format(b.periodResult()));
@@ -132,7 +132,7 @@ public class ReportController extends OrgController {
             sb.append(CsvSafe.row("Total " + s.title(), "", "", s.total().toString())).append("\r\n");
         }
         sb.append(CsvSafe.row("Diferença Ativo menos (Passivo + PL)", "", "", b.difference().toString())).append("\r\n");
-        audit.record(org, u.email(), "EXPORTAR", "relatorio", null, java.util.Map.of("relatorio", "balanco", "ate", p.toOrToday().toString()));
+        audit.record(org, u.email(), "EXPORTAR", "relatorio", null, java.util.Map.of("relatorio", "balanco", "ate", Fmt.date(p.toOrToday())));
         return csv(sb, "balanco-" + p.toOrToday());
     }
 
@@ -142,7 +142,7 @@ public class ReportController extends OrgController {
         Period p = period(de, ate, m);
         var contas = q.accounts(org);
         m.addAttribute("contasOpc", contas.stream().map(a -> new Object[] { a.id(), a.code() + " " + a.name() + (a.active() ? "" : " (inativa)") }).toList());
-        m.addAttribute("conta", conta); m.addAttribute("de", p.from() == null ? "" : p.from().toString()); m.addAttribute("ate", p.to() == null ? "" : p.to().toString());
+        m.addAttribute("conta", conta); m.addAttribute("de", Fmt.date(p.from())); m.addAttribute("ate", Fmt.date(p.to()));
         m.addAttribute("aba", "razao");
         if (conta != null && contas.stream().anyMatch(a -> a.id() == conta)) {
             var mov = q.ledgerOf(org, conta, p.from(), p.to());
