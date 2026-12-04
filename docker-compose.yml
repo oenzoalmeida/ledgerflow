@@ -1,0 +1,26 @@
+# Ambiente local: PostgreSQL 17 + aplicacao. Nao usa servicos externos.
+# Nota: este arquivo NAO foi executado no ambiente de desenvolvimento desta etapa (sem Docker disponivel).
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: ledgerflow
+      POSTGRES_USER: ledgerflow
+      POSTGRES_PASSWORD: ${LEDGERFLOW_DB_PASSWORD:?defina LEDGERFLOW_DB_PASSWORD}
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ledgerflow -d ledgerflow"]
+      interval: 5s
+      retries: 10
+  app:
+    build: .
+    depends_on: { db: { condition: service_healthy } }
+    ports: ["8080:8080"]
+    environment:
+      DATABASE_URL: jdbc:postgresql://db:5432/ledgerflow
+      DATABASE_USERNAME: ledgerflow
+      DATABASE_PASSWORD: ${LEDGERFLOW_DB_PASSWORD}
+      LEDGERFLOW_DEMO: ${LEDGERFLOW_DEMO:-false}
+      LEDGERFLOW_DEMO_PASSWORD: ${LEDGERFLOW_DEMO_PASSWORD:-}
+volumes:
+  pgdata: {}

@@ -1,0 +1,126 @@
+{
+ "base": "local isolado",
+ "segundos_por_cenario": 6.0,
+ "resultados": [
+  {
+   "rota": "painel",
+   "concorrencia": 1,
+   "requisicoes": 1223,
+   "erros": 0,
+   "rps": 203.7,
+   "p50_ms": 3.8,
+   "p95_ms": 8.5,
+   "p99_ms": 20.0
+  },
+  {
+   "rota": "painel",
+   "concorrencia": 8,
+   "requisicoes": 2527,
+   "erros": 0,
+   "rps": 420.5,
+   "p50_ms": 13.5,
+   "p95_ms": 33.9,
+   "p99_ms": 49.3
+  },
+  {
+   "rota": "painel",
+   "concorrencia": 32,
+   "requisicoes": 987,
+   "erros": 0,
+   "rps": 163.4,
+   "p50_ms": 42.6,
+   "p95_ms": 127.6,
+   "p99_ms": 189.6
+  },
+  {
+   "rota": "razao",
+   "concorrencia": 1,
+   "requisicoes": 3075,
+   "erros": 0,
+   "rps": 512.4,
+   "p50_ms": 1.7,
+   "p95_ms": 2.5,
+   "p99_ms": 6.2
+  },
+  {
+   "rota": "razao",
+   "concorrencia": 8,
+   "requisicoes": 5540,
+   "erros": 0,
+   "rps": 922.7,
+   "p50_ms": 5.2,
+   "p95_ms": 17.8,
+   "p99_ms": 32.3
+  },
+  {
+   "rota": "razao",
+   "concorrencia": 32,
+   "requisicoes": 1924,
+   "erros": 0,
+   "rps": 319.7,
+   "p50_ms": 15.0,
+   "p95_ms": 82.7,
+   "p99_ms": 125.3
+  },
+  {
+   "rota": "extrato",
+   "concorrencia": 1,
+   "requisicoes": 4333,
+   "erros": 0,
+   "rps": 722.2,
+   "p50_ms": 1.2,
+   "p95_ms": 1.5,
+   "p99_ms": 2.8
+  },
+  {
+   "rota": "extrato",
+   "concorrencia": 8,
+   "requisicoes": 8735,
+   "erros": 0,
+   "rps": 1455.1,
+   "p50_ms": 3.7,
+   "p95_ms": 10.3,
+   "p99_ms": 17.2
+  },
+  {
+   "rota": "extrato",
+   "concorrencia": 32,
+   "requisicoes": 2396,
+   "erros": 0,
+   "rps": 398.6,
+   "p50_ms": 10.8,
+   "p95_ms": 66.6,
+   "p99_ms": 109.0
+  },
+  {
+   "rota": "balancete",
+   "concorrencia": 1,
+   "requisicoes": 4886,
+   "erros": 0,
+   "rps": 814.3,
+   "p50_ms": 1.1,
+   "p95_ms": 1.3,
+   "p99_ms": 2.1
+  },
+  {
+   "rota": "balancete",
+   "concorrencia": 8,
+   "requisicoes": 9449,
+   "erros": 0,
+   "rps": 1574.4,
+   "p50_ms": 3.6,
+   "p95_ms": 8.8,
+   "p99_ms": 13.8
+  },
+  {
+   "rota": "balancete",
+   "concorrencia": 32,
+   "requisicoes": 2944,
+   "erros": 0,
+   "rps": 489.6,
+   "p50_ms": 11.3,
+   "p95_ms": 50.0,
+   "p99_ms": 89.0
+  }
+ ]
+}

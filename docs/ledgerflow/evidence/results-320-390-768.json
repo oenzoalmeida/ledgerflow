@@ -1,0 +1,329 @@
+[
+ {
+  "w": 320,
+  "page": "painel",
+  "hscroll": false,
+  "h1": 1,
+  "axe": []
+ },
+ {
+  "w": 320,
+  "page": "razao",
+  "hscroll": false,
+  "h1": 1,
+  "axe": []
+ },
+ {
+  "w": 320,
+  "page": "lancamentos-novo",
+  "hscroll": false,
+  "h1": 1,
+  "axe": []
+ },
+ {
+  "w": 320,
+  "page": "contas",
+  "hscroll": false,
+  "h1": 1,
+  "axe": []
+ },
+ {
+  "w": 320,
+  "page": "extrato",
+  "hscroll": false,
+  "h1": 1,
+  "axe": []
+ },
+ {
+  "w": 320,
+  "page": "importar",
+  "hscroll": false,
+  "h1": 1,
+  "axe": []
+ },
+ {
+  "w": 320,
+  "page": "conciliacao",
+  "hscroll": false,
+  "h1": 1,
+  "axe": []
+ },
+ {
+  "w": 320,
+  "page": "divergencias",
+  "hscroll": false,
+  "h1": 1,
+  "axe": []
+ },
+ {
+  "w": 320,
+  "page": "relatorios",
+  "hscroll": false,
+  "h1": 1,
+  "axe": []
+ },
+ {
+  "w": 320,
+  "page": "relatorios-razao-conta",
+  "hscroll": false,
+  "h1": 1,
+  "axe": []
+ },
+ {
+  "w": 320,
+  "page": "auditoria",
+  "hscroll": false,
+  "h1": 1,
+  "axe": []
+ },
+ {
+  "w": 320,
+  "page": "processamentos",
+  "hscroll": false,
+  "h1": 1,
+  "axe": []
+ },
+ {
+  "w": 320,
+  "page": "equipe",
+  "hscroll": true,
+  "h1": 1,
+  "axe": []
+ },
+ {
+  "w": 320,
+  "page": "configuracoes",
+  "hscroll": false,
+  "h1": 1,
+  "axe": []
+ },
+ {
+  "w": 320,
+  "page": "plataforma",
+  "axe": []
+ },
+ {
+  "w": 390,
+  "page": "painel",
+  "hscroll": false,
+  "h1": 1,
+  "axe": []
+ },
+ {
+  "w": 390,
+  "page": "razao",
+  "hscroll": false,
+  "h1": 1,
+  "axe": []
+ },
+ {
+  "w": 390,
+  "page": "lancamentos-novo",
+  "hscroll": false,
+  "h1": 1,
+  "axe": []
+ },
+ {
+  "w": 390,
+  "page": "contas",
+  "hscroll": false,
+  "h1": 1,
+  "axe": []
+ },
+ {
+  "w": 390,
+  "page": "extrato",
+  "hscroll": false,
+  "h1": 1,
+  "axe": []
+ },
+ {
+  "w": 390,
+  "page": "importar",
+  "hscroll": false,
+  "h1": 1,
+  "axe": []
+ },
+ {
+  "w": 390,
+  "page": "conciliacao",
+  "hscroll": false,
+  "h1": 1,
+  "axe": []
+ },
+ {
+  "w": 390,
+  "page": "divergencias",
+  "hscroll": false,
+  "h1": 1,
+  "axe": []
+ },
+ {
+  "w": 390,
+  "page": "relatorios",
+  "hscroll": false,
+  "h1": 1,
+  "axe": []
+ },
+ {
+  "w": 390,
+  "page": "relatorios-razao-conta",
+  "hscroll": false,
+  "h1": 1,
+  "axe": []
+ },
+ {
+  "w": 390,
+  "page": "auditoria",
+  "hscroll": false,
+  "h1": 1,
+  "axe": []
+ },
+ {
+  "w": 390,
+  "page": "processamentos",
+  "hscroll": false,
+  "h1": 1,
+  "axe": []
+ },
+ {
+  "w": 390,
+  "page": "equipe",
+  "hscroll": true,
+  "h1": 1,
+  "axe": []
+ },
+ {
+  "w": 390,
+  "page": "configuracoes",
+  "hscroll": false,
+  "h1": 1,
+  "axe": []
+ },
+ {
+  "w": 390,
+  "page": "plataforma",
+  "axe": []
+ },
+ {
+  "w": 768,
+  "page": "painel",
+  "hscroll": false,
+  "h1": 1,
+  "axe": []
+ },
+ {
+  "w": 768,
+  "page": "razao",
+  "hscroll": false,
+  "h1": 1,
+  "axe": []
+ },
+ {
+  "w": 768,
+  "page": "lancamentos-novo",
+  "hscroll": false,
+  "h1": 1,
+  "axe": []
+ },
+ {
+  "w": 768,
+  "page": "contas",
+  "hscroll": false,
+  "h1": 1,
+  "axe": []
+ },
+ {
+  "w": 768,
+  "page": "extrato",
+  "hscroll": false,
+  "h1": 1,
+  "axe": []
+ },
+ {
+  "w": 768,
+  "page": "importar",
+  "hscroll": false,
+  "h1": 1,
+  "axe": []
+ },
+ {
+  "w": 768,
+  "page": "conciliacao",
+  "hscroll": false,
+  "h1": 1,
+  "axe": []
+ },
+ {
+  "w": 768,
+  "page": "divergencias",
+  "hscroll": false,
+  "h1": 1,
+  "axe": []
+ },
+ {
+  "w": 768,
+  "page": "relatorios",
+  "hscroll": false,
+  "h1": 1,
+  "axe": []
+ },
+ {
+  "w": 768,
+  "page": "relatorios-razao-conta",
+  "hscroll": false,
+  "h1": 1,
+  "axe": []
+ },
+ {
+  "w": 768,
+  "page": "auditoria",
+  "hscroll": false,
+  "h1": 1,
+  "axe": []
+ },
+ {
+  "w": 768,
+  "page": "processamentos",
+  "hscroll": false,
+  "h1": 1,
+  "axe": []
+ },
+ {
+  "w": 768,
+  "page": "equipe",
+  "hscroll": false,
+  "h1": 1,
+  "axe": []
+ },
+ {
+  "w": 768,
+  "page": "configuracoes",
+  "hscroll": false,
+  "h1": 1,
+  "axe": []
+ },
+ {
+  "w": 768,
+  "page": "plataforma",
+  "axe": []
+ },
+ {
+  "w": 320,
+  "page": "login",
+  "axe": [],
+  "hscroll": false
+ },
+ {
+  "w": 390,
+  "page": "login",
+  "axe": [],
+  "hscroll": false
+ },
+ {
+  "w": 768,
+  "page": "login",
+  "axe": [],
+  "hscroll": false
+ }
+]
