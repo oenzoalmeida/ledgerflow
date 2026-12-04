@@ -38,7 +38,6 @@ Não há Docker no ambiente de desenvolvimento, então Dockerfile, Compose, init
 
 ## Limitações restantes
 
-- Troca ou redefinição de senha não encerra sessões já abertas em outros aparelhos; elas expiram em 30 minutos de inatividade.
 - Link de redefinição depende de o administrador entregá-lo por um canal seguro.
 - Estado de gráficos em telas muito estreitas usa texto pequeno (o gráfico escala com a largura).
 - Reconciliação continua heurística (pesos 0,5/0,3/0,2), nunca probabilidade.

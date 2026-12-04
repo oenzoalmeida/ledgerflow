@@ -17,3 +17,4 @@
 
 Veja `11-rodada-3-correcoes.md` para o que foi corrigido na rodada 3 e as limitações restantes.
 
+Veja também `12-rodada-4-estabilizacao.md`.
