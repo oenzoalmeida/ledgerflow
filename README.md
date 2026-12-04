@@ -1,8 +1,8 @@
 # LedgerFlow
 
-Plataforma de **livro-razão e conciliação bancária** para pequenas organizações, evoluída a partir do repositório PratoJá. A história do PratoJá continua neste repositório; o estado original está preservado em `main` e no branch `preserve/pratoja-original-bb94b63`.
+Plataforma de **livro-razão e conciliação bancária** para pequenas organizações, evoluída a partir do repositório PratoJá (o repositório se chamava `pratoja` e foi renomeado para `ledgerflow`; a URL antiga redireciona). A história do PratoJá continua neste repositório. O estado original está preservado no branch `preserve/pratoja-original-bb94b63` (commit `bb94b63`).
 
-> **Estado honesto:** Etapa 01 da transformação, em **PR rascunho**. Tudo roda com dados sintéticos, sem dinheiro real. Não há deploy, banco de produção nem publicação de imagem. Limitações em `docs/ledgerflow/04-limitacoes-e-impedimentos.md` e `08-revisao-de-seguranca.md`.
+> **Estado honesto:** a Etapa 01 da transformação foi integrada à `main` por merge commit, com o histórico preservado. Tudo roda com dados sintéticos, sem dinheiro real. Não há demonstração online, banco de produção nem publicação de imagem; para rodar, use o Docker Compose e as instruções abaixo. Limitações em `docs/ledgerflow/04-limitacoes-e-impedimentos.md` e `08-revisao-de-seguranca.md`.
 
 ![Painel](docs/ledgerflow/evidence/screenshots/painel-1440.png)
 
