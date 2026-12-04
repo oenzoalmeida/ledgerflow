@@ -1,6 +1,6 @@
 # Publicação futura e atualização do ecossistema (preparado, nada executado)
 
-Nada aqui foi executado. Deploy, renomeação do repositório e alterações públicas só ocorrem após a auditoria independente e a aprovação.
+Veja `13-publicacao-runbook.md` para o procedimento atualizado. Nada aqui foi executado. Deploy, renomeação do repositório e alterações públicas só ocorrem após a auditoria independente e a aprovação.
 
 ## Estratégia de publicação
 
@@ -9,10 +9,10 @@ Nada aqui foi executado. Deploy, renomeação do repositório e alterações pú
 3. **Docker**: reaproveitar o Dockerfile em dois estágios, usuário não-root e HEALTHCHECK. Nome de contêiner `ledgerflow`.
 4. **HTTPS**: manter o proxy atual do host; o endereço público atual é provisório (`sslip.io`) e o domínio próprio segue adiado.
 5. **Health checks**: `/actuator/health` restrito ou rota própria `/saude` sem dados.
-6. **Backup**: dump diário do esquema `ledgerflow`, cópia fora do servidor, restauração testada em banco descartável antes da primeira publicação (procedimento já documentado em `docs/restauracao-backup.md` do PratoJá, a adaptar).
+6. **Backup**: dump diário do esquema `ledgerflow`, cópia fora do servidor, restauração testada em banco descartável antes da primeira publicação (procedimento já documentado em `docs/legado-pratoja/restauracao-backup.md` do PratoJá, a adaptar).
 7. **Rollback**: manter a imagem do PratoJá e a referência `preserve/pratoja-original-bb94b63`; reversão = reapontar a tag da imagem anterior. O banco do PratoJá não é tocado.
 8. **Validação após deploy**: login, painel, importação de arquivo fictício, conciliação, exportação CSV, isolamento entre duas organizações de teste.
-9. **CI**: o workflow `build-image.yml` atual publica imagem e pode acionar redeploy ao push na `main`. Antes do merge, reescrever para: publicar imagem só por `workflow_dispatch` com confirmação, nunca com o nome da imagem do PratoJá, e sem gatilho de redeploy automático. Custo: usar apenas minutos gratuitos de repositório público.
+9. **CI** (já reescrito no PR #71, veja o runbook 13): o workflow `build-image.yml` antigo publica imagem e pode acionar redeploy ao push na `main`. Antes do merge, reescrever para: publicar imagem só por `workflow_dispatch` com confirmação, nunca com o nome da imagem do PratoJá, e sem gatilho de redeploy automático. Custo: usar apenas minutos gratuitos de repositório público.
 
 ## Plano de atualização do GitHub (após aprovação)
 

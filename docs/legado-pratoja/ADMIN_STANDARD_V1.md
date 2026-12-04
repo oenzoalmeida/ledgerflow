@@ -1,3 +1,5 @@
+> **Documento histórico do PratoJá.** Descreve o sistema original de cardápio digital, preservado em `main` e em `preserve/pratoja-original-bb94b63`. Não se aplica ao LedgerFlow.
+
 # Padrão administrativo v1.0 — pratoja
 
 > Plano de homologação. A existência de código não comprova contas provisionadas nem funcionamento em produção.

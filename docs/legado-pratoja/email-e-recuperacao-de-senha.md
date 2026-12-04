@@ -1,6 +1,8 @@
+> **Documento histórico do PratoJá.** Descreve o sistema original de cardápio digital, preservado em `main` e em `preserve/pratoja-original-bb94b63`. Não se aplica ao LedgerFlow.
+
 # E-mails transacionais e recuperação de senha
 
-Detalhes operacionais do subsistema de e-mail (padrão outbox) e do rate limiting das rotas de recuperação de senha. Para visão geral do projeto, veja o [README](../README.md).
+Detalhes operacionais do subsistema de e-mail (padrão outbox) e do rate limiting das rotas de recuperação de senha. Para visão geral do projeto, veja o [README](../../README.md).
 
 ## E-mails transacionais
 

@@ -29,7 +29,7 @@ Auditoria por leitura do código de um clone do repositório público. Nenhum c�
 | `payments` (Mercado Pago, webhook com assinatura, segredos de pagamento) | Exclusivo do domínio | Não há pagamento real no LedgerFlow. O padrão de verificação de assinatura e de evento processado (`ProcessedWebhookEvent`) inspira a idempotência. |
 | `domain` de cardápio (`Product`, `Category`, `OptionGroup`, `ProductOption`, `Order*`, `Review`, `Address`), `cart`, `RealtimeHub`, templates de cardápio e checkout, fotos | Exclusivo do domínio | Substituídos integralmente. |
 | `DataSeeder` | Adaptável | Passa a gerar dados fictícios determinísticos e rotulados como fictícios. |
-| Dockerfile, `docs/deploy-imagem-nao-root.md`, `docs/restauracao-backup.md` | Reaproveitável | Ajustar nomes, variáveis e volume. |
+| Dockerfile, `docs/legado-pratoja/deploy-imagem-nao-root.md`, `docs/legado-pratoja/restauracao-backup.md` | Reaproveitável | Ajustar nomes, variáveis e volume. |
 | Testes de isolamento multitenant e de segurança | Adaptável | Padrão mantido, casos reescritos. |
 
 ## Achados

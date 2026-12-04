@@ -1,3 +1,5 @@
+> **Documento histórico do PratoJá.** Descreve o sistema original de cardápio digital, preservado em `main` e em `preserve/pratoja-original-bb94b63`. Não se aplica ao LedgerFlow.
+
 # Restauração e verificação de backup do PostgreSQL (PratoJá na AWS)
 
 > Documento de procedimento. Os comandos abaixo NÃO foram executados em ambiente real ao escrever este texto. Teste primeiro com um dump de teste.

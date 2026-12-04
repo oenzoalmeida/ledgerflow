@@ -1,3 +1,5 @@
+> **Documento histórico do PratoJá.** Descreve o sistema original de cardápio digital, preservado em `main` e em `preserve/pratoja-original-bb94b63`. Não se aplica ao LedgerFlow.
+
 # Pagamentos online — Mercado Pago (Pix por loja)
 
 Cada loja conecta a **própria conta do Mercado Pago** (OAuth) e recebe o Pix direto nela.

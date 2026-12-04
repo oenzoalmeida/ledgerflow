@@ -1,3 +1,5 @@
+> **Documento histórico do PratoJá.** Descreve o sistema original de cardápio digital, preservado em `main` e em `preserve/pratoja-original-bb94b63`. Não se aplica ao LedgerFlow.
+
 # Deploy da imagem não-root — pré-condição de volume
 
 A imagem passa a rodar como usuário `app` (**UID/GID fixos 10001**, ver Dockerfile).

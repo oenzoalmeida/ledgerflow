@@ -11,3 +11,7 @@ Escopo: somente estabilização. Sem novas funcionalidades e sem novo redesign.
 7. **Docker smoke**: novo passo faz login real por HTTP (CSRF, cookie) e confere o painel da organização demo. O workflow roda em runner descartável do GitHub Actions.
 
 Limitações: o Docker não foi executado localmente, apenas no GitHub Actions; a pontuação de conciliação é heurística; a rotação das credenciais antigas continua com o proprietário.
+
+## Acabamento pontual de fechamento (04/12/2026)
+
+Sem funcionalidade nova: eixos dos gráficos com fonte maior no celular e unidade no título; indicadores da conciliação em 4 colunas (desktop), 2 (tablet) e 1 (celular); seletores de papel sem corte de texto; sombra lateral indicando rolagem interna das tabelas no celular. Veja `13-publicacao-runbook.md` para o procedimento de publicação, a auditoria de workflows e as credenciais a rotacionar.

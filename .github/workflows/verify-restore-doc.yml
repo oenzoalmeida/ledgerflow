@@ -1,11 +1,11 @@
 name: Verificar procedimento de restauração (docs)
 
-# Valida docs/restauracao-backup.md com dados sintéticos e PostgreSQL 17 descartável.
+# Valida docs/legado-pratoja/restauracao-backup.md com dados sintéticos e PostgreSQL 17 descartável.
 # Sem dados de produção, sem segredos, sem deploy.
 on:
   pull_request:
     paths:
-      - 'docs/restauracao-backup.md'
+      - 'docs/legado-pratoja/restauracao-backup.md'
       - '.github/workflows/verify-restore-doc.yml'
   workflow_dispatch:
 
