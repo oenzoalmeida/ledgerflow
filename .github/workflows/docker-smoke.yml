@@ -50,7 +50,7 @@ jobs:
           test "$code" = 200
           v=$(docker compose exec -T db psql -U ledgerflow -d ledgerflow -tAc "select max(version::int) from flyway_schema_history where success")
           echo "ultima migracao: $v"
-          test "$v" -ge 5
+          test "$v" -ge 6
           n=$(docker compose exec -T db psql -U ledgerflow -d ledgerflow -tAc "select count(*) from organizations where name like 'Nexo%'")
           test "$n" = 1
 

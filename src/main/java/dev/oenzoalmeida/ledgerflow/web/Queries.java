@@ -123,6 +123,7 @@ public class Queries {
      * Inativa ou reativa uma conta sem apagar nada. Para inativar, o saldo precisa estar zerado (senao ficaria saldo
      * "preso" em conta que nao aceita mais lancamentos). Retorna null se deu certo, ou a mensagem do motivo.
      */
+    @org.springframework.transaction.annotation.Transactional
     public String setAccountActive(long org, long id, boolean active) {
         var row = jdbc.sql("SELECT active, COALESCE((SELECT SUM(CASE l.side WHEN 'D' THEN l.amount ELSE -l.amount END) FROM journal_lines l WHERE l.organization_id=a.organization_id AND l.account_id=a.id),0) "
                 + "FROM accounts a WHERE a.organization_id=:o AND a.id=:id FOR UPDATE").param("o", org).param("id", id)
