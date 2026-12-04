@@ -5,7 +5,7 @@ name: Docker smoke (descartavel)
 # em registry, nao usa segredos e nao toca producao. Senhas abaixo sao descartaveis e so existem no runner.
 on:
   push:
-    branches: ['feat/**']
+    branches: ['main', 'feat/**']
   pull_request:
   workflow_dispatch:
 

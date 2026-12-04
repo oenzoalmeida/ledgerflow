@@ -1,10 +1,10 @@
 name: CI
 
 # LedgerFlow: somente testes. Sem segredos, sem publicacao de imagem, sem deploy.
-# Roda em branches feat/** e em PRs; nunca toca producao.
+# Roda na main, em branches feat/** e em PRs; nunca toca producao.
 on:
   push:
-    branches: ['feat/**']
+    branches: ['main', 'feat/**']
   pull_request:
 
 concurrency:
