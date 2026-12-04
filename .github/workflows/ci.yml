@@ -27,3 +27,17 @@ jobs:
       - name: Test
         # A suite sobe PostgreSQL 17 embutido (zonky); nenhum banco externo ou segredo.
         run: bash ./mvnw --batch-mode --no-transfer-progress test
+
+  # Nome mantido porque a regra de proteção da main exige o check "test-postgres".
+  # Roda só os testes que dependem de recursos do PostgreSQL 17 (gatilhos, razão, fila de jobs).
+  test-postgres:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Testes dependentes de PostgreSQL
+        run: bash ./mvnw --batch-mode --no-transfer-progress test -Dtest='LedgerPostgresTests,PostgresTriggerTests,JobQueueTests,JobQueueHardeningTests' -Dsurefire.failIfNoSpecifiedTests=false
