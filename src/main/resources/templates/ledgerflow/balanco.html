@@ -2,7 +2,7 @@
 <html lang="pt-BR" xmlns:th="http://www.thymeleaf.org" th:replace="~{ledgerflow/layout :: page('Balanço patrimonial', ~{::#pagina})}">
 <body>
 <div id="pagina">
-<div class="pagehead"><div><h1>Balanço patrimonial demonstrativo</h1><p>Posição acumulada até <strong th:text="${em}">hoje</strong>: ativo, passivo e patrimônio líquido.</p></div><div class="actions"></div></div>
+<div class="pagehead"><div><h1>Balanço patrimonial</h1><p>Posição acumulada até <strong th:text="${em}">hoje</strong>: ativo, passivo e patrimônio líquido.</p></div><div class="actions"></div></div>
 <div th:replace="~{ledgerflow/report-nav :: abas(${aba})}"></div>
 <div th:replace="~{ledgerflow/report-nav :: aviso}"></div>
 <div class="card flush mt">

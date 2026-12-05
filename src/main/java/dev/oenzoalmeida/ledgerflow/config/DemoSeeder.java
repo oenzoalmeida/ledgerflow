@@ -15,7 +15,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
-/** Dados 100% ficticios para demonstracao local. So roda com ledgerflow.demo.enabled=true e senha vinda do ambiente. */
+/** Dados de exemplo para demonstracao. So roda com ledgerflow.demo.enabled=true e senha vinda do ambiente. */
 @Component
 @ConditionalOnProperty(name = "ledgerflow.demo.enabled", havingValue = "true")
 public class DemoSeeder implements ApplicationRunner {
@@ -48,7 +48,7 @@ public class DemoSeeder implements ApplicationRunner {
         seed();
     }
 
-    /** Apaga os dados da demonstracao publica e recria o conjunto ficticio original, com as senhas originais. */
+    /** Apaga os dados da demonstracao publica e recria o conjunto de exemplo original, com as senhas originais. */
     public synchronized void resetAndSeed() {
         jdbc.sql("TRUNCATE TABLE " + String.join(", ", TABLES) + " RESTART IDENTITY CASCADE").update();
         seed();

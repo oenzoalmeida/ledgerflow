@@ -7,7 +7,7 @@ import java.util.List;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 /**
- * Relatorios demonstrativos (fins academicos). Convencoes:
+ * Relatorios com convencoes simplificadas (docs/ledgerflow/convencoes-contabeis.md):
  * - saldo = debitos - creditos; contas de natureza devedora (Ativo, Despesa) mostram o saldo como esta,
  *   contas de natureza credora (Passivo, Patrimonio liquido, Receita) mostram creditos - debitos;
  * - regime: as datas dos lancamentos (competencia simplificada); sem depreciacao, provisoes, impostos ou consolidacao;

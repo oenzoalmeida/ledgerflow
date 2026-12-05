@@ -1,34 +1,51 @@
 # LedgerFlow
 
-Plataforma de **livro-razão e conciliação bancária** para pequenas organizações, evoluída a partir do repositório PratoJá (o repositório se chamava `pratoja` e foi renomeado para `ledgerflow`; a URL antiga redireciona). A história do PratoJá continua neste repositório. O estado original está preservado no branch `preserve/pratoja-original-bb94b63` (commit `bb94b63`).
+Plataforma multiorganização de livro-razão em partidas dobradas e conciliação bancária, para pequenas organizações. Java 21, Spring Boot, PostgreSQL e Flyway.
 
-> **Estado honesto:** a Etapa 01 da transformação foi integrada à `main` por merge commit, com o histórico preservado. Tudo roda com dados sintéticos, sem dinheiro real. Há uma demonstração online gratuita em https://ledgerflow-demo-oe-ecbweqg6engeg4hx.brazilsouth-01.azurewebsites.net (Azure App Service F1 e Neon PostgreSQL, sem cartão e sem custo), com dados fictícios. Login: `admin@demo.test`, senha de demonstração pública `Demo-LedgerFlow-2026`. No plano gratuito o primeiro acesso pode demorar, há cota diária de CPU (60 min) e de saída (165 MB) e o banco suspende por inatividade; detalhes em `docs/ledgerflow/14-hospedagem-gratuita-limites.md`. A demonstração é restaurada periodicamente (a cada subida do app e a cada 3 horas): lançamentos e alterações feitos por visitantes são apagados, e troca de senha, equipe e área da plataforma ficam somente leitura (`LEDGERFLOW_DEMO_PUBLIC=true`). Não há banco de produção nem publicação de imagem; para rodar localmente, use o Docker Compose e as instruções abaixo. Limitações em `docs/ledgerflow/04-limitacoes-e-impedimentos.md` e `08-revisao-de-seguranca.md`.
+**Demonstração:** https://ledgerflow-demo-oe-ecbweqg6engeg4hx.brazilsouth-01.azurewebsites.net
+
+Acesso à demonstração: `admin@demo.test`, senha `Demo-LedgerFlow-2026`. A senha é pública, e a demonstração restaura os dados de exemplo a cada reinício e a cada 3 horas. Lançamentos feitos por visitantes são apagados, e troca de senha, equipe e área da plataforma ficam somente leitura. A hospedagem tem cota diária de CPU e de saída de dados, e o primeiro acesso após um período parado pode demorar. Detalhes em [docs/ledgerflow/demonstracao-publica.md](docs/ledgerflow/demonstracao-publica.md).
 
 ![Painel](docs/ledgerflow/evidence/screenshots/painel-1440.png)
 
-## O que existe
+## Funcionalidades
 
-- **Razão**: lançamentos de partidas dobradas em PostgreSQL (`NUMERIC(19,2)`), idempotência por chave, estorno único, imutabilidade por triggers. Filtros (texto, período, conta, tipo) e paginação.
-- **Plano de contas** por organização (criação e edição por administrador, marcação de conta bancária).
-- **Importação** de extratos CSV e OFX com prévia e deduplicação; a gravação roda na **fila persistente** (PostgreSQL).
-- **Conciliação** com critérios explicados na tela, parâmetros por organização, confirmação manual e em lote (fila). A pontuação é uma heurística de similaridade, **não** uma probabilidade.
-- **Divergências**, **relatórios** (balancete, razão por conta, CSV com neutralização de fórmulas) e **auditoria** somente de inclusão, com filtros.
-- **Organizações, equipe e papéis** (`ORG_ADMIN`, `ANALYST`, `AUDITOR`), configurações, painel da plataforma. Quem não é membro recebe 404; papel insuficiente, 403.
-- **Painel** com indicadores e gráficos calculados no banco (SVG gerado no servidor, sem biblioteca de gráficos).
-- Interface em pt-BR, Thymeleaf, CSS e JS próprios (sem CDN, sem fontes externas), CSP restritiva (`script-src 'self'`, `style-src 'self'`).
+- **Razão:** lançamentos de partidas dobradas em `NUMERIC(19,2)`, idempotência por chave, estorno único e imutabilidade garantida por triggers. Filtros por texto, período, conta e tipo, com paginação.
+- **Plano de contas** por organização: criação, edição, inativação (só com saldo zero) e marcação de conta bancária.
+- **Importação** de extratos CSV e OFX, com prévia e deduplicação. A gravação roda numa fila persistente no PostgreSQL.
+- **Conciliação** com critérios explicados na tela, parâmetros por organização e confirmação manual ou em lote. A pontuação é uma heurística de similaridade, não uma probabilidade.
+- **Divergências**, **relatórios** (balancete, DRE, balanço e razão por conta, com exportação CSV que neutraliza fórmulas) e **auditoria** somente de inclusão, com filtros.
+- **Organizações, equipe e papéis** (`ORG_ADMIN`, `ANALYST`, `AUDITOR`), configurações e área da plataforma. Quem não é membro de uma organização recebe 404, e papel insuficiente recebe 403.
+- **Painel** com indicadores e gráficos calculados no banco, com SVG gerado no servidor.
+- Interface em português do Brasil, Thymeleaf, CSS e JavaScript próprios, sem CDN nem fontes externas, e CSP restritiva (`script-src 'self'`, `style-src 'self'`).
+
+## Arquitetura
+
+```
+Navegador ── Spring MVC + Thymeleaf ── serviços (razão, conciliação, importação, painel)
+                                          │
+                                          ├── PostgreSQL (dados, triggers de integridade, auditoria imutável)
+                                          └── fila `jobs` (FOR UPDATE SKIP LOCKED) ◄── worker interno (a cada 2 s)
+```
+
+Detalhes em [docs/ledgerflow/arquitetura.md](docs/ledgerflow/arquitetura.md).
+
+## Tecnologias
+
+Java 21, Spring Boot, Spring MVC, Spring Security, Thymeleaf, JDBC, Flyway, PostgreSQL 17, Maven, JUnit 5, Docker e GitHub Actions.
 
 ## Como rodar
 
-Requisitos: Java 21. Os testes e o modo de desenvolvimento sobem um PostgreSQL 17 embutido, sem instalar nada.
+Requisito: Java 21. Os testes e o modo de desenvolvimento sobem um PostgreSQL 17 embutido, sem instalar nada.
 
 ### Compilar e testar
 
 ```
-./mvnw -B verify          # 51 testes, incluindo PostgreSQL real, concorrência e fila
-./mvnw -B -DskipTests package   # gera target/ledgerflow-0.1.0-SNAPSHOT.jar
+./mvnw -B verify                  # 100 testes, incluindo PostgreSQL real, concorrência e fila
+./mvnw -B -DskipTests package     # gera target/ledgerflow-0.1.0-SNAPSHOT.jar
 ```
 
-### Execução local com dados fictícios (PostgreSQL embutido, sem Docker)
+### Execução local com dados de exemplo (PostgreSQL embutido, sem Docker)
 
 ```
 ./mvnw -q -DskipTests test-compile dependency:build-classpath -Dmdep.outputFile=/tmp/cp.txt -Dmdep.includeScope=test
@@ -36,12 +53,14 @@ export LEDGERFLOW_DEMO_PASSWORD='uma-senha-local-com-12-ou-mais-caracteres'
 java -cp target/test-classes:target/classes:$(cat /tmp/cp.txt) dev.oenzoalmeida.ledgerflow.dev.DevRunner --server.port=8080
 ```
 
-Abra http://localhost:8080. Usuários de demonstração (todos com a senha definida acima): `admin@demo.test` (administrador), `analista@demo.test`, `auditor@demo.test`, `plataforma@demo.test` (administrador da plataforma, sem acesso ao razão).
+Abra http://localhost:8080. Usuários de exemplo, todos com a senha definida acima: `admin@demo.test` (administrador), `analista@demo.test`, `auditor@demo.test` e `plataforma@demo.test` (administrador da plataforma, sem acesso ao razão).
 
-### Com um PostgreSQL próprio (as migrações Flyway rodam sozinhas na inicialização)
+### Com um PostgreSQL próprio
+
+As migrações Flyway rodam sozinhas na inicialização.
 
 ```
-createdb ledgerflow     # ou use o container: docker run -e POSTGRES_PASSWORD=... -p 5432:5432 postgres:17
+createdb ledgerflow     # ou: docker run -e POSTGRES_PASSWORD=... -p 5432:5432 postgres:17
 export DATABASE_URL=jdbc:postgresql://localhost:5432/ledgerflow DATABASE_USERNAME=... DATABASE_PASSWORD=...
 export LEDGERFLOW_DEMO=true LEDGERFLOW_DEMO_PASSWORD='...'    # opcional; desligado por padrão
 java -jar target/ledgerflow-0.1.0-SNAPSHOT.jar
@@ -54,35 +73,45 @@ export LEDGERFLOW_DB_PASSWORD='...' LEDGERFLOW_DEMO=true LEDGERFLOW_DEMO_PASSWOR
 docker compose up --build
 ```
 
-`Dockerfile` e `docker-compose.yml` não são executados localmente (sem Docker no ambiente de desenvolvimento); o workflow `docker-smoke.yml` os valida em runner descartável do GitHub. A imagem usa usuário sem privilégios e healthcheck em `/login`.
+A imagem usa usuário sem privilégios e healthcheck em `/login`. O workflow `docker-smoke.yml` valida Dockerfile, Compose, migrações, login, persistência e encerramento em um runner descartável do GitHub.
 
-### Benchmarks e teste de carga
+### Variáveis de ambiente
+
+| Variável | Função | Padrão |
+|---|---|---|
+| `DATABASE_URL`, `DATABASE_USERNAME`, `DATABASE_PASSWORD` | Conexão com o PostgreSQL | banco local `ledgerflow` |
+| `LEDGERFLOW_DEMO`, `LEDGERFLOW_DEMO_PASSWORD` | Cria as organizações e usuários de exemplo (senha com 12 caracteres ou mais) | desligado |
+| `LEDGERFLOW_DEMO_PUBLIC`, `LEDGERFLOW_DEMO_RESET_HOURS` | Modo de demonstração pública: restaura os dados e bloqueia troca de senha, equipe e plataforma | desligado, 3 horas |
+| `LEDGERFLOW_TRUSTED_PROXY_HOPS`, `LEDGERFLOW_TRUSTED_PROXY_HEADER` | Proxies confiáveis à frente da aplicação, usados pelo limitador de login | 0, `X-Forwarded-For` |
+
+## Testes
+
+- 100 testes automatizados (JUnit 5) em PostgreSQL 17 real: integridade do razão e triggers, estorno único, idempotência, concorrência, conciliação, importação CSV e OFX, fila de processamentos, papéis e isolamento entre organizações, sessões, limitador de login, relatórios e exportação CSV, e texto público.
+- Integração contínua: `ci.yml` (suíte completa e testes dependentes de PostgreSQL) e `docker-smoke.yml`.
+- Verificação de acessibilidade com axe-core e de rolagem horizontal entre 320 e 1920 px, em `docs/ledgerflow/evidence/`.
+
+### Benchmarks, carga e varreduras
 
 ```
-./mvnw -Dtest=LedgerBenchmark -Dlf.bench.n=10000 test          # volume no banco (ver docs/ledgerflow/07-benchmarks.md)
-LEDGERFLOW_PASSWORD='...' python3 scripts/loadtest.py http://localhost:8080 8   # carga HTTP, somente biblioteca padrão
+./mvnw -Dtest=LedgerBenchmark -Dlf.bench.n=10000 test                         # volume no banco
+LEDGERFLOW_PASSWORD='...' python3 scripts/loadtest.py http://localhost:8080 8   # carga HTTP
+python3 scripts/secretscan.py                                                    # padrões de segredo no histórico Git
 ```
 
-Rode a carga apenas contra um ambiente local e isolado.
-
-### Varreduras de segurança
-
-```
-python3 scripts/secretscan.py          # padrões de segredo no histórico Git; imprime arquivo e contagem, nunca o valor
-./mvnw -q dependency:list -DincludeScope=runtime -DoutputFile=deps.txt   # lista para consulta no osv.dev (ver docs/ledgerflow/08)
-```
+Rode a carga apenas contra um ambiente local e isolado. Resultados em [docs/ledgerflow/desempenho.md](docs/ledgerflow/desempenho.md).
 
 ## Documentação
 
-`docs/ledgerflow/`: auditoria inicial, arquitetura, design system, publicação, limitações, skills aplicadas, rotação de credenciais (documentada, não executada), runbook de publicação e rollback, benchmarks, revisão de segurança, fila de processamentos, auditoria funcional, correções das rodadas 3 e 4 (gatilhos PostgreSQL testados, migração V6, sessões encerradas na troca de senha) e `evidence/` (capturas de tela reais, resultados de acessibilidade, carga e varreduras).
+Em `docs/ledgerflow/`: [arquitetura](docs/ledgerflow/arquitetura.md), [design system](docs/ledgerflow/design-system.md), [convenções contábeis dos relatórios](docs/ledgerflow/convencoes-contabeis.md), [fila de processamentos](docs/ledgerflow/fila-de-processamentos.md), [segurança](docs/ledgerflow/seguranca.md), [desempenho](docs/ledgerflow/desempenho.md), [demonstração pública](docs/ledgerflow/demonstracao-publica.md), mais `brand/` (identidade visual) e `evidence/` (capturas de tela, acessibilidade, carga e dependências).
 
-`docs/legado-pratoja/`: documentos do sistema original (PratoJá), mantidos apenas como registro histórico.
+## Limitações
 
-## Arquitetura (resumo)
+- Não há banco de produção próprio nem publicação de imagem: o projeto roda localmente ou na demonstração.
+- Os relatórios usam convenções simplificadas e não substituem a contabilidade oficial.
+- O limitador de login é em memória e de instância única.
+- Não há envio de e-mail: a redefinição de senha usa um link de uso único gerado por um administrador.
+- A pontuação de conciliação é uma heurística e depende dos parâmetros de cada organização.
 
-```
-Navegador ── Spring MVC + Thymeleaf ── serviços (razão, conciliação, importação, painel)
-                                          │
-                                          ├── PostgreSQL (dados, triggers de integridade, auditoria imutável)
-                                          └── fila `jobs` (FOR UPDATE SKIP LOCKED) ◄── worker interno (a cada 2 s)
-```
+## Licença
+
+MIT. Veja [LICENSE](LICENSE).

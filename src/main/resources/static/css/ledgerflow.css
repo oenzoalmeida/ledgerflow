@@ -271,7 +271,7 @@ td form.inline select{max-width:100%}
 .table-wrap{max-width:100%;overflow-x:auto}
 .table-wrap{position:relative}
 
-/* rodada 3 */
+/* formulários e tabelas */
 .table-wrap table.lines td{padding:.4rem var(--sp3)}
 .table-wrap table.lines select,.table-wrap table.lines input{width:100%;min-width:9rem}
 .table-wrap table.lines tfoot th,.table-wrap table.lines tfoot td{border-bottom:0;background:var(--line-2)}
@@ -305,7 +305,7 @@ html:not(.js) .sidebar .close-nav{display:none}
 td form.inline{display:flex;flex-wrap:wrap;gap:var(--sp2);align-items:center;margin:0 0 var(--sp2)}
 td form.inline input[type=text],td form.inline input[type=email]{min-width:11rem}
 @media (min-width:1100px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
-/* rodada 4: alinhamento de formularios e botoes, aproveitamento de espaco */
+/* alinhamento de formularios e botoes, aproveitamento de espaco */
 .form.wide{align-items:start}
 .form.wide .field:has(> .btn),.form.wide .field:has(> button.btn){align-self:end}
 .form .actions{grid-column:1/-1;margin-top:var(--sp2)}
