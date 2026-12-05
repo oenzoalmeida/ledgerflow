@@ -1,7 +1,7 @@
 name: Docker smoke (descartavel)
 
 # LedgerFlow: valida Dockerfile, Compose, init do Postgres, migracoes, health check, persistencia e
-# encerramento gracioso em um runner descartavel e gratuito do GitHub. Nao publica imagem, nao faz login
+# encerramento gracioso em um runner descartavel do GitHub. Nao publica imagem, nao faz login
 # em registry, nao usa segredos e nao toca producao. Senhas abaixo sao descartaveis e so existem no runner.
 on:
   push:
@@ -64,7 +64,7 @@ jobs:
           test -n "$dest"
           curl -s -L -b "$J" -c "$J" "$dest" -o /tmp/painel.html
           grep -q "Nexo" /tmp/painel.html
-          grep -q "Dados fictícios de demonstração" /tmp/painel.html
+          grep -q "Dados de exemplo" /tmp/painel.html
 
       - name: Persistencia apos derrubar e subir de novo (sem remover volume)
         run: |
