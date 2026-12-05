@@ -25,8 +25,7 @@ COPY --from=build --chown=app:app /app/target/ledgerflow-0.1.0-SNAPSHOT.jar app.
 EXPOSE 8080
 
 # JVM ciente de container: respeita os limites de memória do cgroup do contêiner
-# em vez de enxergar a RAM total do host — a instância AWS divide a máquina com
-# PostgreSQL e Caddy. 70/40 deixa margem para metaspace, threads e off-heap.
+# em vez de enxergar a RAM total do host. 70/40 deixa margem para metaspace, threads e off-heap.
 ENV JAVA_OPTS="-XX:MaxRAMPercentage=70 -XX:InitialRAMPercentage=40"
 
 # Health real: HTTP no endpoint público /login (permitAll, 200 sem autenticação).

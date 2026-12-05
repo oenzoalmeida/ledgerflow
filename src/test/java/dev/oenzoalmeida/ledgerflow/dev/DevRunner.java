@@ -4,7 +4,7 @@ import dev.oenzoalmeida.ledgerflow.LedgerFlowApplication;
 import io.zonky.test.db.postgres.embedded.EmbeddedPostgres;
 import org.springframework.boot.SpringApplication;
 
-/** Execucao local com PostgreSQL embutido e dados ficticios. Uso: senha em LEDGERFLOW_DEMO_PASSWORD. */
+/** Execucao local com PostgreSQL embutido e dados de exemplo. Uso: senha em LEDGERFLOW_DEMO_PASSWORD. */
 public class DevRunner {
     public static void main(String[] args) throws Exception {
         EmbeddedPostgres pg = EmbeddedPostgres.builder().setPort(54329).start();

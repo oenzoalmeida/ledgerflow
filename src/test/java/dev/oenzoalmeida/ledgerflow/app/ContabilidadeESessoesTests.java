@@ -25,7 +25,7 @@ import org.springframework.test.web.servlet.MvcResult;
 @SpringBootTest
 @AutoConfigureMockMvc
 @TestMethodOrder(MethodOrderer.MethodName.class)
-class RoundThreeTests {
+class ContabilidadeESessoesTests {
     static final String PW = "senha-de-teste-123";
     static EmbeddedPostgres pg;
 

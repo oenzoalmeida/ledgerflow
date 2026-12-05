@@ -7,6 +7,6 @@
   <a th:href="@{/app/{o}/relatorios/balanco(o=${org})}" th:attr="aria-current=${aba == 'balanco'} ? 'page' : null">Balanço patrimonial</a>
   <a th:href="@{/app/{o}/relatorios/razao-conta(o=${org})}" th:attr="aria-current=${aba == 'razao'} ? 'page' : null">Razão por conta</a>
 </nav>
-<p th:fragment="aviso" class="note"><strong>Demonstrativo e acadêmico.</strong> Estes relatórios usam convenções simplificadas (veja a página de convenções contábeis na documentação) e não substituem a contabilidade oficial nem orientação profissional.</p>
+<p th:fragment="aviso" class="note"><strong>Convenções simplificadas.</strong> Os relatórios seguem as datas dos lançamentos, sem depreciação, provisões nem impostos (veja docs/ledgerflow/convencoes-contabeis.md no repositório), e não substituem a contabilidade oficial nem orientação profissional.</p>
 </body>
 </html>

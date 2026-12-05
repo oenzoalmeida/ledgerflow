@@ -1,25 +1,11 @@
-# LedgerFlow — robots.txt
-# Páginas públicas de cardápio (/loja/{slug}) podem ser indexadas.
-# Painéis administrativos, autenticação e áreas privadas de clientes ficam fora dos buscadores.
+# LedgerFlow: robots.txt
+# As áreas autenticadas ficam fora dos buscadores.
 
 User-agent: *
-Allow: /$
-Allow: /loja/
-Disallow: /admin
-Disallow: /platform
-Disallow: /api
-Disallow: /login
-Disallow: /admin/login
-Disallow: /cadastro
-Disallow: /recuperar-senha
+Disallow: /app/
+Disallow: /plataforma
+Disallow: /conta
 Disallow: /redefinir-senha
 Disallow: /logout
-Disallow: /perfil
-Disallow: /checkout
-Disallow: /carrinho
-Disallow: /historico
-Disallow: /loja/*/checkout
-Disallow: /loja/*/carrinho
-Disallow: /loja/*/pedidos
-Disallow: /loja/*/api
+Disallow: /erro-acesso
 Disallow: /error
