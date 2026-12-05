@@ -41,7 +41,7 @@ Requisito: Java 21. Os testes e o modo de desenvolvimento sobem um PostgreSQL 17
 ### Compilar e testar
 
 ```
-./mvnw -B verify                  # 100 testes, incluindo PostgreSQL real, concorrência e fila
+./mvnw -B verify                  # 102 testes, incluindo PostgreSQL real, concorrência e fila
 ./mvnw -B -DskipTests package     # gera target/ledgerflow-0.1.0-SNAPSHOT.jar
 ```
 
@@ -86,7 +86,7 @@ A imagem usa usuário sem privilégios e healthcheck em `/login`. O workflow `do
 
 ## Testes
 
-- 100 testes automatizados (JUnit 5) em PostgreSQL 17 real: integridade do razão e triggers, estorno único, idempotência, concorrência, conciliação, importação CSV e OFX, fila de processamentos, papéis e isolamento entre organizações, sessões, limitador de login, relatórios e exportação CSV, e texto público.
+- 102 testes automatizados (JUnit 5) em PostgreSQL 17 real: integridade do razão e triggers, estorno único, idempotência, concorrência, conciliação, importação CSV e OFX, fila de processamentos, papéis e isolamento entre organizações, sessões, limitador de login, relatórios e exportação CSV, e texto público.
 - Integração contínua: `ci.yml` (suíte completa e testes dependentes de PostgreSQL) e `docker-smoke.yml`.
 - Verificação de acessibilidade com axe-core e de rolagem horizontal entre 320 e 1920 px, em `docs/ledgerflow/evidence/`.
 
