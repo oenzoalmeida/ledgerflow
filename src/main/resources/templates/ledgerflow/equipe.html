@@ -3,8 +3,6 @@
 <body>
 <div id="pagina">
 <div class="pagehead"><div><h1>Equipe e permissões</h1><p>Quem acessa esta organização e com qual papel.</p></div><div class="actions"></div></div>
-<section class="card pad mt" th:if="${link}" aria-labelledby="h-link"><h2 id="h-link">Link de redefinição para <span th:text="${linkPara}"></span></h2>
-  <p>Envie este link à pessoa por um canal seguro. Vale por 30 minutos, funciona uma única vez e não será mostrado de novo.</p><p class="tokenbox" th:text="${link}">link</p></section>
 <details class="note"><summary>O que cada papel pode fazer</summary>
   <ul><li><strong>Administrador da organização:</strong> tudo, incluindo equipe, plano de contas e configurações.</li><li><strong>Analista:</strong> lança, estorna, importa e concilia.</li><li><strong>Auditor:</strong> somente leitura, inclusive trilha de auditoria.</li></ul></details>
 <div class="card flush mt">
@@ -20,16 +18,24 @@
               <label class="sr" th:for="${'n-' + m[3]}">Novo nome de <span th:text="${m[0]}"></span></label>
               <input th:id="${'n-' + m[3]}" name="nome" type="text" maxlength="120" required th:value="${m[0]}">
               <button class="btn-sm" type="submit">Salvar nome</button></form>
-            <form class="inline" th:action="@{/app/{o}/equipe/{u}/redefinir(o=${org}, u=${m[3]})}" method="post"><button class="btn-sm" type="submit" th:attr="aria-label='Gerar link de nova senha para ' + ${m[0]}">Gerar link de nova senha</button></form>
             <form class="inline" th:unless="${m[5]}" th:action="@{/app/{o}/equipe/{u}/remover(o=${org}, u=${m[3]})}" method="post"><button class="btn-sm btn-danger" type="submit" th:attr="aria-label='Remover acesso de ' + ${m[0]}">Remover acesso</button></form></td></tr></tbody></table>
   </div>
 </div>
-<section class="card pad mt" aria-labelledby="h-add"><h2 id="h-add">Incluir pessoa</h2>
-  <p class="muted">A pessoa precisa já ter usuário criado pelo administrador da plataforma.</p>
+<section class="card pad mt" th:if="${!convites.isEmpty()}" aria-labelledby="h-convites"><h2 id="h-convites">Convites pendentes</h2>
+  <p class="muted">A pessoa entra na organização somente depois de aceitar o convite na página Convites dela.</p>
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Convites pendentes">
+    <table><caption class="sr">Convites pendentes da organização</caption>
+      <thead><tr><th scope="col">E-mail</th><th scope="col">Papel</th><th scope="col">Enviado em</th><th scope="col">Ações</th></tr></thead>
+      <tbody><tr th:each="c : ${convites}"><td th:text="${c.email()}"></td><td><span class="tag info" th:text="${c.role().label()}"></span></td><td th:text="${c.createdAt()}"></td>
+        <td><form class="inline" th:action="@{/app/{o}/equipe/convites/{i}/revogar(o=${org}, i=${c.id()})}" method="post"><button class="btn-sm btn-danger" type="submit">Revogar convite</button></form></td></tr></tbody></table>
+  </div>
+</section>
+<section class="card pad mt" aria-labelledby="h-add"><h2 id="h-add">Convidar pessoa</h2>
+  <p class="muted">A pessoa precisa já ter usuário criado pelo administrador da plataforma. Ela entra na organização somente depois de aceitar o convite.</p>
   <form class="form wide" th:action="@{/app/{o}/equipe(o=${org})}" method="post" data-loading>
     <div class="field"><label for="email">E-mail do usuário</label><input id="email" name="email" type="email" required autocomplete="off"></div>
     <div class="field"><label for="papel">Papel</label><select id="papel" name="papel"><option th:each="p : ${papeis}" th:value="${p[0]}" th:text="${p[1]}"></option></select></div>
-    <div class="field"><button class="btn" type="submit" data-loading-text="Salvando..."><span class="lbl">Salvar papel</span></button></div>
+    <div class="field"><button class="btn" type="submit" data-loading-text="Salvando..."><span class="lbl">Enviar convite</span></button></div>
   </form></section>
 </div>
 </body>

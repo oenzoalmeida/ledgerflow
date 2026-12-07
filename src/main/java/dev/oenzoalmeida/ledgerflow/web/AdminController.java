@@ -21,11 +21,10 @@ public class AdminController extends OrgController {
     private final AuditService audit;
     private final JdbcClient jdbc;
     private final PasswordEncoder encoder;
-    private final AccountController account;
 
-    public AdminController(OrgAccess access, LedgerReadService read, UserStore users, AuditService audit, JdbcClient jdbc, PasswordEncoder encoder, AccountController account) {
+    public AdminController(OrgAccess access, LedgerReadService read, UserStore users, AuditService audit, JdbcClient jdbc, PasswordEncoder encoder) {
         super(access, read);
-        this.users = users; this.audit = audit; this.jdbc = jdbc; this.encoder = encoder; this.account = account;
+        this.users = users; this.audit = audit; this.jdbc = jdbc; this.encoder = encoder;
     }
 
     /** Administrador da organizacao so mexe em quem e membro e nao e administrador da plataforma. */
@@ -49,25 +48,10 @@ public class AdminController extends OrgController {
         return "redirect:/app/" + org + "/equipe";
     }
 
-    @PostMapping("/app/{org}/equipe/{uid}/redefinir")
-    public String redefinirMembro(@AuthenticationPrincipal AppUser u, @PathVariable long org, @PathVariable long uid, jakarta.servlet.http.HttpServletRequest req, RedirectAttributes ra) {
-        access.require(u, org, Perm.ADMIN);
-        try {
-            var t = managedMember(org, uid);
-            ra.addFlashAttribute("link", account.issue(uid, u.id(), req)); ra.addFlashAttribute("linkPara", t.name());
-            audit.record(org, u.email(), "SENHA_LINK", "membership", uid, Map.of());
-            ra.addFlashAttribute("ok", "Link gerado. Ele vale por 30 minutos, funciona uma vez e não será mostrado de novo.");
-        } catch (IllegalArgumentException e) { ra.addFlashAttribute("erro", "Não foi possível: " + e.getMessage() + "."); }
-        return "redirect:/app/" + org + "/equipe";
-    }
-
-    @PostMapping("/plataforma/usuarios/{uid}/redefinir")
-    public String redefinirPlataforma(@AuthenticationPrincipal AppUser u, @PathVariable long uid, jakarta.servlet.http.HttpServletRequest req, RedirectAttributes ra) {
-        var t = users.findById(uid).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        ra.addFlashAttribute("link", account.issue(uid, u.id(), req)); ra.addFlashAttribute("linkPara", t.name());
-        ra.addFlashAttribute("ok", "Link gerado. Ele vale por 30 minutos, funciona uma vez e não será mostrado de novo.");
-        return "redirect:/plataforma";
-    }
+    /**
+     * Removido na auditoria v4: administrador nao recebe mais link/token de redefinicao de outra pessoa.
+     * A redefinicao e exclusiva do titular (AccountController, /conta/redefinir-link e /esqueci-senha).
+     */
 
     @PostMapping("/plataforma/usuarios/{uid}")
     public String editarUsuario(@AuthenticationPrincipal AppUser u, @PathVariable long uid, @RequestParam String nome, @RequestParam String email, @RequestParam(required = false) String ativo, RedirectAttributes ra) {
@@ -88,21 +72,38 @@ public class AdminController extends OrgController {
     public String equipe(@AuthenticationPrincipal AppUser u, @PathVariable long org, Model m) {
         ctx(u, org, Perm.ADMIN, m, "equipe");
         m.addAttribute("membros", users.members(org).stream().map(x -> new Object[] { x.name(), x.email(), x.role().label(), x.userId(), x.role().name(), x.userId() == u.id() }).toList());
+        m.addAttribute("convites", users.pendingInvitesForOrg(org));
         m.addAttribute("papeis", java.util.Arrays.stream(Role.values()).map(r -> new Object[] { r.name(), r.label() }).toList());
         return "ledgerflow/equipe";
     }
 
-    /** Vincula um usuario que ja existe (criado pela plataforma) a esta organizacao. */
+    /** Convida um usuario que ja existe (criado pela plataforma) para esta organizacao. A entrada so acontece com o aceite da pessoa em /convites. */
     @PostMapping("/app/{org}/equipe")
     public String adicionar(@AuthenticationPrincipal AppUser u, @PathVariable long org, @RequestParam String email, @RequestParam String papel, RedirectAttributes ra) {
         access.require(u, org, Perm.ADMIN);
         try {
             var target = users.find(email).orElseThrow(() -> new IllegalArgumentException("usuario nao encontrado; peca ao administrador da plataforma para cria-lo"));
+            if (target.platformAdmin()) throw new IllegalArgumentException("contas da plataforma não entram em organizações");
+            if (users.memberRole(target.id(), org).isPresent()) throw new IllegalArgumentException("a pessoa já faz parte desta organização");
             Role r = Role.valueOf(papel);
-            users.setMembership(target.id(), org, r);
-            audit.record(org, u.email(), "EQUIPE_PAPEL", "membership", target.id(), Map.of("usuario", target.email(), "papel", r.name()));
-            ra.addFlashAttribute("ok", "Papel definido.");
+            users.createInvite(target.id(), org, r, u.id());
+            audit.record(org, u.email(), "EQUIPE_CONVITE", "membership", target.id(), Map.of("usuario", target.email(), "papel", r.name()));
+            ra.addFlashAttribute("ok", "Convite criado. A pessoa precisa aceitar em Convites para entrar na organização.");
+        } catch (org.springframework.dao.DuplicateKeyException e) { ra.addFlashAttribute("erro", "Já existe um convite pendente para esta pessoa.");
         } catch (IllegalArgumentException e) { ra.addFlashAttribute("erro", "Não foi possível: " + e.getMessage()); }
+        return "redirect:/app/" + org + "/equipe";
+    }
+
+    /** Revoga um convite ainda pendente desta organizacao. */
+    @PostMapping("/app/{org}/equipe/convites/{inviteId}/revogar")
+    public String revogarConvite(@AuthenticationPrincipal AppUser u, @PathVariable long org, @PathVariable long inviteId, RedirectAttributes ra) {
+        access.require(u, org, Perm.ADMIN);
+        if (users.revokeInvite(inviteId, org)) {
+            audit.record(org, u.email(), "EQUIPE_CONVITE_REVOGADO", "membership", inviteId, Map.of());
+            ra.addFlashAttribute("ok", "Convite revogado.");
+        } else {
+            ra.addFlashAttribute("erro", "Convite não encontrado ou já decidido.");
+        }
         return "redirect:/app/" + org + "/equipe";
     }
 

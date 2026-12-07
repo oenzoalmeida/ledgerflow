@@ -22,7 +22,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 @ConditionalOnProperty(name = "ledgerflow.demo.public", havingValue = "true")
 public class DemoGuard extends OncePerRequestFilter {
     private static final Pattern BLOCKED = Pattern.compile(
-            "^/(conta/senha|conta/nome|redefinir-senha|plataforma(/.*)?|app/[^/]+/equipe(/.*)?|app/[^/]+/configuracoes/organizacao)/?$");
+            "^/(conta/senha|conta/nome|conta/redefinir-link|redefinir-senha|esqueci-senha|convites(/.*)?|plataforma(/.*)?|app/[^/]+/equipe(/.*)?|app/[^/]+/configuracoes/organizacao)/?$");
 
     private static String path(HttpServletRequest req) {
         String u = req.getRequestURI();

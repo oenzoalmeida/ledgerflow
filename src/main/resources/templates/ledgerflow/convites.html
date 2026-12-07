@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org" th:replace="~{ledgerflow/simple :: simple('Convites', ~{::#pagina})}">
+<body>
+<div id="pagina">
+<div class="pagehead"><div><h1>Convites</h1><p>Organizações que convidaram você. Entrar ou não é sempre a sua decisão.</p></div><div class="actions"><a class="btn-ghost" th:href="@{/}">Voltar</a></div></div>
+<p class="msg ok" role="status" th:if="${ok}" th:text="${ok}"></p>
+<p class="msg erro" role="alert" th:if="${erro}" th:text="${erro}"></p>
+<section class="card flush" aria-labelledby="h-lista"><div class="card-h pad"><h2 id="h-lista">Convites pendentes</h2></div>
+  <div class="pad" th:if="${convites.isEmpty()}"><p class="muted">Nenhum convite pendente.</p></div>
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Convites pendentes" th:unless="${convites.isEmpty()}">
+    <table><caption class="sr">Convites pendentes para você</caption>
+      <thead><tr><th scope="col">Organização</th><th scope="col">Papel oferecido</th><th scope="col">Convidado por</th><th scope="col">Data</th><th scope="col">Ações</th></tr></thead>
+      <tbody><tr th:each="c : ${convites}">
+        <td th:text="${c.orgName()}"></td>
+        <td><span class="tag info" th:text="${c.role().label()}"></span></td>
+        <td th:text="${c.email()}"></td>
+        <td th:text="${c.createdAt()}"></td>
+        <td>
+          <form class="inline" th:action="@{/convites/{i}/aceitar(i=${c.id()})}" method="post"><button class="btn-sm" type="submit">Aceitar</button></form>
+          <form class="inline" th:action="@{/convites/{i}/recusar(i=${c.id()})}" method="post"><button class="btn-sm btn-danger" type="submit">Recusar</button></form>
+        </td></tr></tbody></table>
+  </div>
+</section>
+</div>
+</body>
+</html>

@@ -10,20 +10,22 @@ import java.security.SecureRandom;
 import java.time.Duration;
 import java.util.Base64;
 import java.util.HexFormat;
-import java.util.Map;
-import org.springframework.dao.DuplicateKeyException;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.server.ResponseStatusException;
-import org.springframework.http.HttpStatus;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 /**
- * Conta do proprio usuario, troca de senha e redefinicao sem servico pago: o administrador gera um link de uso unico
- * (30 minutos, so o hash fica guardado) e entrega por um canal que ele escolhe. Nao ha envio de e-mail.
+ * Conta do proprio usuario, troca de senha e redefinicao.
+ *
+ * Auditoria v4 (itens 02 e 10): a redefinicao e exclusiva do titular. Administradores (de organizacao
+ * ou de plataforma) nao recebem mais link nem token de outros usuarios: os endpoints administrativos
+ * foram removidos. O titular gera o proprio link ja autenticado (mostrado uma unica vez) ou registra
+ * um pedido publico em /esqueci-senha e conclui depois de entrar. A origem do link vem da configuracao
+ * ledgerflow.base-url (ou e relativa), nunca do cabecalho Host da requisicao.
  */
 @Controller
 public class AccountController {
@@ -31,10 +33,13 @@ public class AccountController {
     static final Duration RESET_TTL = Duration.ofMinutes(30);
     private static final SecureRandom RNG = new SecureRandom();
     private final UserStore users; private final PasswordEncoder encoder; private final AuditService audit; private final LoginAttempts attempts; private final dev.oenzoalmeida.ledgerflow.config.ClientIp clientIp;
+    private final String baseUrl;
 
-    public AccountController(UserStore users, PasswordEncoder encoder, AuditService audit, LoginAttempts attempts, dev.oenzoalmeida.ledgerflow.config.ClientIp clientIp) {
+    public AccountController(UserStore users, PasswordEncoder encoder, AuditService audit, LoginAttempts attempts, dev.oenzoalmeida.ledgerflow.config.ClientIp clientIp,
+                             @Value("${ledgerflow.base-url:}") String baseUrl) {
         this.clientIp = clientIp;
         this.users = users; this.encoder = encoder; this.audit = audit; this.attempts = attempts;
+        this.baseUrl = baseUrl == null ? "" : baseUrl.trim();
     }
 
     static String newToken() { byte[] b = new byte[32]; RNG.nextBytes(b); return Base64.getUrlEncoder().withoutPadding().encodeToString(b); }
@@ -48,9 +53,19 @@ public class AccountController {
         if (!senha.equals(confirma)) throw new IllegalArgumentException("a confirmação não é igual à nova senha");
     }
 
+    /** Link com origem fixa de configuracao; sem configuracao, relativo (mesma origem). Nunca usa o Host da requisicao. */
+    private String linkFor(String token) {
+        String path = "/redefinir-senha?token=" + token;
+        if (baseUrl.isEmpty()) return path;
+        String b = baseUrl.endsWith("/") ? baseUrl.substring(0, baseUrl.length() - 1) : baseUrl;
+        return b + path;
+    }
+
     @GetMapping("/conta")
     public String conta(@AuthenticationPrincipal AppUser u, Model m) {
         m.addAttribute("usuario", u.name()); m.addAttribute("email", u.email()); m.addAttribute("minSenha", MIN_PASSWORD);
+        m.addAttribute("pedidoRedefinicao", users.lastResetRequest(u.id()).orElse(null));
+        m.addAttribute("convitesPendentes", users.pendingInvitesForUser(u.id()).size());
         return "ledgerflow/conta";
     }
 
@@ -77,7 +92,38 @@ public class AccountController {
         return "redirect:/conta";
     }
 
-    // ---- pagina publica: usa o link gerado por um administrador ----
+    /**
+     * Redefinicao exclusiva do titular: o proprio usuario, ja autenticado, gera o link de uso unico
+     * (30 minutos, so o hash fica guardado). Nenhum administrador recebe link ou token de outra pessoa.
+     */
+    @PostMapping("/conta/redefinir-link")
+    public String redefinirLink(@AuthenticationPrincipal AppUser u, HttpServletRequest req, RedirectAttributes ra) {
+        String key = LoginAttempts.key(clientIp.resolve(req), "autoredefinir-" + u.id());
+        if (attempts.blocked(key)) { ra.addFlashAttribute("erro", "Muitas tentativas seguidas. Aguarde alguns minutos."); return "redirect:/conta"; }
+        String t = newToken();
+        users.issueReset(u.id(), u.id(), hash(t), RESET_TTL);
+        ra.addFlashAttribute("link", linkFor(t));
+        ra.addFlashAttribute("ok", "Link gerado. Ele vale por 30 minutos, funciona uma vez e não será mostrado de novo.");
+        return "redirect:/conta";
+    }
+
+    /** Pedido publico ("esqueci a senha"): registra a intencao do titular; o link so e gerado depois, autenticado. */
+    @GetMapping("/esqueci-senha")
+    public String esqueci() { return "ledgerflow/esqueci-senha"; }
+
+    @PostMapping("/esqueci-senha")
+    public String esqueciPost(@RequestParam String email, HttpServletRequest req, Model m) {
+        String key = LoginAttempts.key(clientIp.resolve(req), "esqueci");
+        if (!attempts.blocked(key)) {
+            attempts.fail(key);
+            users.find(email.trim()).ifPresent(user -> users.recordResetRequest(user.id(), hash(clientIp.resolve(req))));
+        }
+        // resposta generica, igual exista ou nao a conta: nao revela cadastro
+        m.addAttribute("ok", "Se o e-mail estiver cadastrado, o pedido foi registrado. Entre com sua senha atual e conclua a redefinição na página Minha conta.");
+        return "ledgerflow/esqueci-senha";
+    }
+
+    // ---- pagina publica: usa o link gerado pelo proprio titular ----
     @GetMapping("/redefinir-senha")
     public String redefinir(@RequestParam(required = false) String token, Model m, HttpServletRequest req) {
         boolean ok = token != null && !token.isBlank() && users.resetOwner(hash(token)).isPresent();
@@ -97,13 +143,5 @@ public class AccountController {
         users.updatePassword(uid.get(), encoder.encode(nova));
         attempts.clear(key);
         return "redirect:/login?senhaAlterada";
-    }
-
-    /** Usado pelos controladores de administracao. Devolve o link completo, que so e mostrado uma vez. */
-    String issue(long targetId, long adminId, HttpServletRequest req) {
-        String t = newToken();
-        users.issueReset(targetId, adminId, hash(t), RESET_TTL);
-        String origin = req.getScheme() + "://" + req.getServerName() + ((req.getServerPort() == 80 || req.getServerPort() == 443) ? "" : ":" + req.getServerPort());
-        return origin + "/redefinir-senha?token=" + t;
     }
 }
