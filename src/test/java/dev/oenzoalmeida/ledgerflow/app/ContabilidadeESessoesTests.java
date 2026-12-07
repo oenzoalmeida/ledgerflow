@@ -175,11 +175,11 @@ class ContabilidadeESessoesTests {
         var adm = login("admin@demo.test"); long alvo = uid("analista@demo.test");
         var sessaoAntiga = login("analista@demo.test");
         mvc.perform(get("/app/" + org() + "/painel").session(sessaoAntiga)).andExpect(status().isOk());
-        String link = gerarLink(adm, "/app/" + org() + "/equipe/" + alvo + "/redefinir");
+        String link = gerarLink(sessaoAntiga, "/conta/redefinir-link");
         String token = link.substring(link.indexOf("token=") + 6);
         mvc.perform(post("/redefinir-senha").with(csrf()).param("token", token).param("nova", "senha-redefinida-77").param("confirma", "senha-redefinida-77")).andExpect(redirectedUrl("/login?senhaAlterada"));
         mvc.perform(get("/app/" + org() + "/painel").session(sessaoAntiga)).andExpect(status().is3xxRedirection());
-        // administrador da org nao foi afetado
+        // outro usuario nao foi afetado
         mvc.perform(get("/app/" + org() + "/painel").session(adm)).andExpect(status().isOk());
         jdbc.sql("UPDATE app_users SET password_hash=(SELECT password_hash FROM app_users WHERE email='auditor@demo.test') WHERE id=:u").param("u", alvo).update();
     }
@@ -217,8 +217,9 @@ class ContabilidadeESessoesTests {
     }
 
     @Test void e2_linkDeRedefinicaoUsoUnicoHashEExpiracao() throws Exception {
-        var adm = login("admin@demo.test"); long alvo = uid("analista@demo.test");
-        String link = gerarLink(adm, "/app/" + org() + "/equipe/" + alvo + "/redefinir");
+        long alvo = uid("analista@demo.test");
+        var titular = login("analista@demo.test");
+        String link = gerarLink(titular, "/conta/redefinir-link");
         assertNotNull(link);
         String token = link.substring(link.indexOf("token=") + 6);
         assertEquals(0, jdbc.sql("SELECT count(*) FROM password_resets WHERE token_hash=:t").param("t", token).query(Long.class).single(), "o token puro nao pode estar no banco");
@@ -226,10 +227,10 @@ class ContabilidadeESessoesTests {
         mvc.perform(get("/redefinir-senha").param("token", token)).andExpect(status().isOk()).andExpect(content().string(containsString("Escolha a nova senha")));
         mvc.perform(post("/redefinir-senha").with(csrf()).param("token", token).param("nova", "curta").param("confirma", "curta")).andExpect(status().isOk()).andExpect(content().string(containsString("ao menos 12")));
         mvc.perform(post("/redefinir-senha").with(csrf()).param("token", token).param("nova", "senha-redefinida-12").param("confirma", "senha-redefinida-12")).andExpect(redirectedUrl("/login?senhaAlterada"));
-        login("analista@demo.test", "senha-redefinida-12");
+        var titular2 = login("analista@demo.test", "senha-redefinida-12");
         mvc.perform(post("/redefinir-senha").with(csrf()).param("token", token).param("nova", "outra-senha-qualquer-1").param("confirma", "outra-senha-qualquer-1")).andExpect(status().isOk()).andExpect(content().string(containsString("inválido ou vencido")));
         // expiracao
-        String l2 = gerarLink(adm, "/app/" + org() + "/equipe/" + alvo + "/redefinir");
+        String l2 = gerarLink(titular2, "/conta/redefinir-link");
         String t2 = l2.substring(l2.indexOf("token=") + 6);
         jdbc.sql("UPDATE password_resets SET created_at=now() - interval '2 hours', expires_at=now() - interval '1 hour' WHERE used_at IS NULL AND user_id=:u").param("u", alvo).update();
         mvc.perform(get("/redefinir-senha").param("token", t2)).andExpect(content().string(containsString("inválido ou vencido")));
@@ -239,13 +240,18 @@ class ContabilidadeESessoesTests {
     }
 
     @Test void e3_quemPodeGerarLink() throws Exception {
+        // auditoria v4, item 02: so o titular gera o proprio link. Os endpoints administrativos foram removidos.
         var analista = login("analista@demo.test");
-        mvc.perform(post("/app/" + org() + "/equipe/" + uid("auditor@demo.test") + "/redefinir").session(analista).with(csrf())).andExpect(status().isForbidden());
+        mvc.perform(post("/app/" + org() + "/equipe/" + uid("auditor@demo.test") + "/redefinir").session(analista).with(csrf())).andExpect(status().isNotFound());
         var adm = login("admin@demo.test");
-        assertNull(gerarLink(adm, "/app/" + org() + "/equipe/" + uid("plataforma@demo.test") + "/redefinir"), "administrador da organizacao nao gera link para conta da plataforma");
+        mvc.perform(post("/app/" + org() + "/equipe/" + uid("auditor@demo.test") + "/redefinir").session(adm).with(csrf())).andExpect(status().isNotFound());
         mvc.perform(post("/plataforma/usuarios/" + uid("auditor@demo.test") + "/redefinir").session(adm).with(csrf())).andExpect(status().isForbidden());
         var plat = login("plataforma@demo.test");
-        assertNotNull(gerarLink(plat, "/plataforma/usuarios/" + uid("auditor@demo.test") + "/redefinir"));
+        mvc.perform(post("/plataforma/usuarios/" + uid("auditor@demo.test") + "/redefinir").session(plat).with(csrf())).andExpect(status().isNotFound());
+        // o titular, autenticado, gera o proprio
+        assertNotNull(gerarLink(analista, "/conta/redefinir-link"), "titular gera o proprio link");
+        // anonimo nao
+        mvc.perform(post("/conta/redefinir-link").with(csrf())).andExpect(status().is3xxRedirection()).andExpect(redirectedUrlPattern("/login*"));
     }
 
     @Test void e4_edicaoDeUsuariosRespeitaPermissoes() throws Exception {

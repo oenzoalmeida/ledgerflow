@@ -86,4 +86,55 @@ public class UserStore implements UserDetailsService {
     public Optional<Long> consumeReset(String tokenHash) {
         return jdbc.sql("UPDATE password_resets SET used_at=now() WHERE token_hash=:h AND used_at IS NULL AND expires_at > now() RETURNING user_id").param("h", tokenHash).query(Long.class).optional();
     }
+
+    // ---- convites com aceite (item 02 da auditoria v4): entrada em organizacao exige consentimento ----
+    public record Invite(long id, long orgId, String orgName, long userId, Role role, String email, String createdAt) {}
+    // email: para o titular, quem convidou; para a organizacao, quem foi convidado.
+
+    /** Cria convite pendente. Nao cria membership: a pessoa convidada precisa aceitar. */
+    public void createInvite(long userId, long orgId, Role role, long invitedBy) {
+        jdbc.sql("INSERT INTO org_invites(organization_id, user_id, role, invited_by) VALUES (:o,:u,:r,:b)")
+                .param("o", orgId).param("u", userId).param("r", role.name()).param("b", invitedBy).update();
+    }
+
+    public List<Invite> pendingInvitesForUser(long userId) {
+        return jdbc.sql("SELECT i.id, i.organization_id, o.name, i.user_id, i.role, u.email, to_char(i.created_at, 'DD/MM/YYYY HH24:MI') FROM org_invites i JOIN organizations o ON o.id=i.organization_id JOIN app_users u ON u.id=i.invited_by WHERE i.user_id=:u AND i.status='pending' ORDER BY i.created_at DESC")
+                .param("u", userId).query((rs, n) -> new Invite(rs.getLong(1), rs.getLong(2), rs.getString(3), rs.getLong(4), Role.valueOf(rs.getString(5)), rs.getString(6), rs.getString(7))).list();
+    }
+
+    public List<Invite> pendingInvitesForOrg(long orgId) {
+        return jdbc.sql("SELECT i.id, i.organization_id, o.name, i.user_id, i.role, u.email, to_char(i.created_at, 'DD/MM/YYYY HH24:MI') FROM org_invites i JOIN organizations o ON o.id=i.organization_id JOIN app_users u ON u.id=i.user_id WHERE i.organization_id=:o AND i.status='pending' ORDER BY i.created_at DESC")
+                .param("o", orgId).query((rs, n) -> new Invite(rs.getLong(1), rs.getLong(2), rs.getString(3), rs.getLong(4), Role.valueOf(rs.getString(5)), rs.getString(6), rs.getString(7))).list();
+    }
+
+    /** Aceite atomico: so vale se o convite esta pendente e pertence ao usuario. */
+    public boolean acceptInvite(long inviteId, long userId) {
+        var decided = jdbc.sql("UPDATE org_invites SET status='accepted', decided_at=now() WHERE id=:i AND user_id=:u AND status='pending' RETURNING organization_id, role")
+                .param("i", inviteId).param("u", userId)
+                .query((rs, n) -> new Object[] { rs.getLong(1), rs.getString(2) }).optional();
+        if (decided.isEmpty()) return false;
+        setMembership(userId, (Long) decided.get()[0], Role.valueOf((String) decided.get()[1]));
+        return true;
+    }
+
+    public boolean declineInvite(long inviteId, long userId) {
+        return jdbc.sql("UPDATE org_invites SET status='declined', decided_at=now() WHERE id=:i AND user_id=:u AND status='pending'")
+                .param("i", inviteId).param("u", userId).update() == 1;
+    }
+
+    /** Revogacao pelo administrador da organizacao enquanto o convite esta pendente. */
+    public boolean revokeInvite(long inviteId, long orgId) {
+        return jdbc.sql("UPDATE org_invites SET status='revoked', decided_at=now() WHERE id=:i AND organization_id=:o AND status='pending'")
+                .param("i", inviteId).param("o", orgId).update() == 1;
+    }
+
+    // ---- pedido publico de redefinicao ("esqueci a senha"): registra a intencao, sem entregar token a terceiros ----
+    public void recordResetRequest(long userId, String ipHash) {
+        jdbc.sql("INSERT INTO reset_requests(user_id, ip_hash) VALUES (:u,:h)").param("u", userId).param("h", ipHash).update();
+    }
+
+    public Optional<String> lastResetRequest(long userId) {
+        return jdbc.sql("SELECT to_char(requested_at, 'DD/MM/YYYY HH24:MI') FROM reset_requests WHERE user_id=:u ORDER BY requested_at DESC LIMIT 1")
+                .param("u", userId).query(String.class).optional();
+    }
 }

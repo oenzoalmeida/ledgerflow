@@ -12,6 +12,16 @@
     <div class="field"><label for="confirma">Repita a nova senha</label><input id="confirma" name="confirma" type="password" required minlength="12" autocomplete="new-password"></div>
     <div class="field"><button class="btn" type="submit" data-loading-text="Salvando..."><span class="lbl">Trocar senha</span></button></div>
   </form></section>
+<section class="card pad mt" aria-labelledby="h-reset"><h2 id="h-reset">Redefinir senha esquecida</h2>
+  <p class="muted" th:if="${pedidoRedefinicao != null}">Você registrou um pedido de redefinição em <span th:text="${pedidoRedefinicao}"></span>. Como o LedgerFlow não envia e-mails, gere o link aqui mesmo: ele é exclusivo para você.</p>
+  <p class="muted" th:unless="${pedidoRedefinicao != null}">Perdeu acesso em outro dispositivo? Gere um link de redefinição exclusivo para você. Nenhum administrador consegue ver ou gerar links de redefinição da sua conta.</p>
+  <p>Vale por 30 minutos, funciona uma única vez e não será mostrado de novo.</p>
+  <form class="inline" th:action="@{/conta/redefinir-link}" method="post" data-loading><button class="btn" type="submit" data-loading-text="Gerando..."><span class="lbl">Gerar meu link de redefinição</span></button></form>
+  <div class="card pad mt" th:if="${link}"><p><strong>Seu link de redefinição:</strong></p><p class="tokenbox" th:text="${link}">link</p><p class="muted">Abra o link em qualquer dispositivo para definir uma nova senha. Guarde-o em sigilo: quem tiver o link redefine a senha.</p></div>
+</section>
+<section class="card pad mt" aria-labelledby="h-conv"><h2 id="h-conv">Convites de organização</h2>
+  <p class="muted">Convites para entrar em organizações aparecem na página <a href="/convites">Convites</a>.</p>
+</section>
 </div>
 </body>
 </html>
