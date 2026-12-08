@@ -34,10 +34,12 @@ public class AccountController {
     private static final SecureRandom RNG = new SecureRandom();
     private final UserStore users; private final PasswordEncoder encoder; private final AuditService audit; private final LoginAttempts attempts; private final dev.oenzoalmeida.ledgerflow.config.ClientIp clientIp;
     private final String baseUrl;
+    private final dev.oenzoalmeida.ledgerflow.config.ResetMailer mailer;
 
     public AccountController(UserStore users, PasswordEncoder encoder, AuditService audit, LoginAttempts attempts, dev.oenzoalmeida.ledgerflow.config.ClientIp clientIp,
+                             dev.oenzoalmeida.ledgerflow.config.ResetMailer mailer,
                              @Value("${ledgerflow.base-url:}") String baseUrl) {
-        this.clientIp = clientIp;
+        this.clientIp = clientIp; this.mailer = mailer;
         this.users = users; this.encoder = encoder; this.audit = audit; this.attempts = attempts;
         this.baseUrl = baseUrl == null ? "" : baseUrl.trim();
     }
@@ -109,17 +111,30 @@ public class AccountController {
 
     /** Pedido publico ("esqueci a senha"): registra a intencao do titular; o link so e gerado depois, autenticado. */
     @GetMapping("/esqueci-senha")
-    public String esqueci() { return "ledgerflow/esqueci-senha"; }
+    public String esqueci(Model m) { m.addAttribute("emailAtivo", mailer.enabled()); return "ledgerflow/esqueci-senha"; }
 
     @PostMapping("/esqueci-senha")
     public String esqueciPost(@RequestParam String email, HttpServletRequest req, Model m) {
         String key = LoginAttempts.key(clientIp.resolve(req), "esqueci");
+        boolean porEmail = mailer.enabled();
         if (!attempts.blocked(key)) {
             attempts.fail(key);
-            users.find(email.trim()).ifPresent(user -> users.recordResetRequest(user.id(), hash(clientIp.resolve(req))));
+            users.find(email.trim()).ifPresent(user -> {
+                if (!porEmail) { users.recordResetRequest(user.id(), hash(clientIp.resolve(req))); return; }
+                // limite por conta: um terceiro nao consegue encher a caixa de outra pessoa
+                String ukey = "esqueci-conta-" + user.id();
+                if (!user.active() || !dev.oenzoalmeida.ledgerflow.config.ResetMailer.deliverable(user.email()) || attempts.blocked(ukey)) return;
+                attempts.fail(ukey);
+                String t = newToken();
+                users.issueReset(user.id(), user.id(), hash(t), RESET_TTL);
+                mailer.sendResetAsync(user.email(), linkFor(t));
+            });
         }
         // resposta generica, igual exista ou nao a conta: nao revela cadastro
-        m.addAttribute("ok", "Se o e-mail estiver cadastrado, o pedido foi registrado. Entre com sua senha atual e conclua a redefinição na página Minha conta.");
+        m.addAttribute("emailAtivo", porEmail);
+        m.addAttribute("ok", porEmail
+                ? "Se o e-mail estiver cadastrado, enviamos um link para redefinir a senha. Ele vale por 30 minutos e funciona uma vez. Confira também o spam."
+                : "Se o e-mail estiver cadastrado, o pedido foi registrado. Entre com sua senha atual e conclua a redefinição na página Minha conta.");
         return "ledgerflow/esqueci-senha";
     }
 

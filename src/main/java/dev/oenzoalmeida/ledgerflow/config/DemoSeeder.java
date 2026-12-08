@@ -21,7 +21,7 @@ import org.springframework.stereotype.Component;
 public class DemoSeeder implements ApplicationRunner {
     private final JdbcClient jdbc; private final UserStore users; private final PasswordEncoder enc; private final LedgerService ledger;
     private final String password;
-    private final boolean publicDemo; private final int resetHours;
+    private final boolean publicDemo; private final int resetHours; private final String probeEmail;
     private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(DemoSeeder.class);
     private static final String[] TABLES = { "reconciliation_matches", "bank_transactions", "statement_imports", "reconciliation_settings",
             "job_attempts", "jobs", "journal_lines", "journal_entries", "accounts", "audit_log", "password_resets", "memberships",
@@ -30,7 +30,9 @@ public class DemoSeeder implements ApplicationRunner {
     public DemoSeeder(JdbcClient jdbc, UserStore users, PasswordEncoder enc, LedgerService ledger,
                       @org.springframework.beans.factory.annotation.Value("${ledgerflow.demo.password:}") String password,
                       @org.springframework.beans.factory.annotation.Value("${ledgerflow.demo.public:false}") boolean publicDemo,
-                      @org.springframework.beans.factory.annotation.Value("${ledgerflow.demo.reset-hours:3}") int resetHours) {
+                      @org.springframework.beans.factory.annotation.Value("${ledgerflow.demo.reset-hours:3}") int resetHours,
+                      @org.springframework.beans.factory.annotation.Value("${ledgerflow.demo.recovery-probe-email:}") String probeEmail) {
+        this.probeEmail = probeEmail == null ? "" : probeEmail.trim();
         this.jdbc = jdbc; this.users = users; this.enc = enc; this.ledger = ledger; this.password = password;
         this.publicDemo = publicDemo; this.resetHours = Math.max(1, resetHours);
     }
@@ -63,6 +65,8 @@ public class DemoSeeder implements ApplicationRunner {
         long analyst = users.create("analista@demo.test", "Caio Analista", h, false);
         long auditor = users.create("auditor@demo.test", "Rita Auditora", h, false);
         users.create("plataforma@demo.test", "Operação da Plataforma", h, true);
+        // conta isolada so para provar a entrega do e-mail de recuperacao: sem organizacao, senha aleatoria nao divulgada
+        if (!probeEmail.isEmpty()) users.create(probeEmail, "Teste de recuperação", enc.encode(java.util.UUID.randomUUID() + "-" + java.util.UUID.randomUUID()), false);
         users.setMembership(admin, org, Role.ORG_ADMIN);
         users.setMembership(analyst, org, Role.ANALYST);
         users.setMembership(auditor, org, Role.AUDITOR);
