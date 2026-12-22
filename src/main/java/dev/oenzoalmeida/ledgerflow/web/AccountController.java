@@ -153,9 +153,13 @@ public class AccountController {
         if (attempts.blocked(key)) { m.addAttribute("erro", "Muitas tentativas seguidas. Aguarde alguns minutos."); m.addAttribute("valido", false); return "ledgerflow/redefinir-senha"; }
         try { checkNew(nova, confirma); }
         catch (IllegalArgumentException e) { m.addAttribute("erro", "Não foi possível: " + e.getMessage() + "."); return "ledgerflow/redefinir-senha"; }
-        var uid = users.consumeReset(hash(token));
-        if (uid.isEmpty()) { attempts.fail(key); m.addAttribute("valido", false); m.addAttribute("token", ""); return "ledgerflow/redefinir-senha"; }
-        users.updatePassword(uid.get(), encoder.encode(nova));
+        String tokenHash = hash(token);
+        // Evita bcrypt para links inválidos; a escrita repete a validação sob transação.
+        if (users.resetOwner(tokenHash).isEmpty() || !users.resetPassword(tokenHash, encoder.encode(nova))) {
+            attempts.fail(key);
+            m.addAttribute("valido", false); m.addAttribute("token", "");
+            return "ledgerflow/redefinir-senha";
+        }
         attempts.clear(key);
         return "redirect:/login?senhaAlterada";
     }

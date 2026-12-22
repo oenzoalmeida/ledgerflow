@@ -6,6 +6,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.transaction.annotation.Transactional;
 
 public class UserStore implements UserDetailsService {
     public record OrgRole(long orgId, String orgName, Role role) {}
@@ -82,9 +83,24 @@ public class UserStore implements UserDetailsService {
     public Optional<Long> resetOwner(String tokenHash) {
         return jdbc.sql("SELECT user_id FROM password_resets WHERE token_hash=:h AND used_at IS NULL AND expires_at > now()").param("h", tokenHash).query(Long.class).optional();
     }
-    /** Consome o token de forma atomica: so um uso valido. */
-    public Optional<Long> consumeReset(String tokenHash) {
-        return jdbc.sql("UPDATE password_resets SET used_at=now() WHERE token_hash=:h AND used_at IS NULL AND expires_at > now() RETURNING user_id").param("h", tokenHash).query(Long.class).optional();
+    /** Consome o token, altera a senha e invalida os demais links na mesma transação. */
+    @Transactional
+    public boolean resetPassword(String tokenHash, String newPasswordHash) {
+        // A troca autenticada também atualiza primeiro o usuário e depois os links.
+        var owner = jdbc.sql("""
+                SELECT u.id FROM app_users u JOIN password_resets r ON r.user_id=u.id
+                WHERE u.active AND r.token_hash=:h AND r.used_at IS NULL AND r.expires_at > now()
+                FOR UPDATE OF u
+                """).param("h", tokenHash).query(Long.class).optional();
+        if (owner.isEmpty()) return false;
+        long userId = owner.get();
+        int consumed = jdbc.sql("""
+                UPDATE password_resets SET used_at=now()
+                WHERE token_hash=:h AND user_id=:i AND used_at IS NULL AND expires_at > now()
+                """).param("h", tokenHash).param("i", userId).update();
+        if (consumed != 1) return false;
+        updatePassword(userId, newPasswordHash);
+        return true;
     }
 
     // ---- convites com aceite (item 02 da auditoria v4): entrada em organizacao exige consentimento ----
