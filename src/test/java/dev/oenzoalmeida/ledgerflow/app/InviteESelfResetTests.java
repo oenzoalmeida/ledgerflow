@@ -8,10 +8,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import dev.oenzoalmeida.ledgerflow.auth.Role;
 import dev.oenzoalmeida.ledgerflow.auth.UserStore;
 import io.zonky.test.db.postgres.embedded.EmbeddedPostgres;
+import java.time.Duration;
 import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -139,6 +141,9 @@ class InviteESelfResetTests {
         mvc.perform(post("/redefinir-senha").with(csrf()).param("token", token).param("nova", nova).param("confirma", nova))
                 .andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/login?senhaAlterada"));
 
+        mvc.perform(get("/conta").session(sessao)).andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/login?sessaoEncerrada"));
+
         // token e de uso unico
         MvcResult reuso = mvc.perform(get("/redefinir-senha").param("token", token)).andExpect(status().isOk()).andReturn();
         assertEquals(Boolean.FALSE, reuso.getModelAndView().getModel().get("valido"), "token consumido nao vale de novo");
@@ -147,6 +152,22 @@ class InviteESelfResetTests {
         mvc.perform(post("/login").with(csrf()).param("email", "reset@t.test").param("senha", PW))
                 .andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/login?erro"));
         login("reset@t.test", nova);
+    }
+
+    @Test void falhaAoGravarSenhaMantemLinkValido() {
+        long uid = criaUsuario("reset-rollback@t.test");
+        String tokenHash = "a".repeat(64);
+        users.issueReset(uid, uid, tokenHash, Duration.ofMinutes(30));
+        var before = users.findById(uid).orElseThrow().passwordHash();
+
+        // A coluna password_hash é NOT NULL: força falha após o consumo do link.
+        assertThrows(DataIntegrityViolationException.class, () -> users.resetPassword(tokenHash, null));
+        assertEquals(before, users.findById(uid).orElseThrow().passwordHash());
+        assertEquals(uid, users.resetOwner(tokenHash).orElseThrow().longValue());
+
+        assertTrue(users.resetPassword(tokenHash, encoder.encode("nova-senha-forte-789")));
+        assertTrue(users.resetOwner(tokenHash).isEmpty());
+        assertFalse(users.resetPassword(tokenHash, encoder.encode(PW)));
     }
 
     @Test void esqueciSenhaRespostaGenericaERegistraPedido() throws Exception {

@@ -41,3 +41,5 @@ jobs:
           cache: maven
       - name: Testes dependentes de PostgreSQL
         run: bash ./mvnw --batch-mode --no-transfer-progress test -Dtest='LedgerPostgresTests,PostgresTriggerTests,JobQueueTests,JobQueueHardeningTests' -Dsurefire.failIfNoSpecifiedTests=false
+      - name: Recuperação de conta em PostgreSQL descartável
+        run: bash ./mvnw --batch-mode --no-transfer-progress test -Dtest='InviteESelfResetTests,RecuperacaoPorEmailTests' -Dsurefire.failIfNoSpecifiedTests=true
